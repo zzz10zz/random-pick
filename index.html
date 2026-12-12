@@ -1421,7 +1421,25 @@ function renderSettings() {
   const hourInput = $('#setHour');
   if (hourInput) hourInput.disabled = fixed;
   const rowHour = $('#rowHour');
-  if (rowHour) { rowHour.hidden = !fixed && s.refreshDays === 0; rowHour.classList.toggle('is-locked', fixed); }
+  if (rowHour) {
+    // 不自动刷新（固定平均概率 / 周期为 0）时，刷新时刻没有意义，直接不显示
+    rowHour.hidden = fixed || s.refreshDays === 0;
+    rowHour.classList.toggle('is-locked', fixed);
+  }
+  const hourLabel = $('#hourLabel');
+  const hourDesc = $('#hourDesc');
+  if (hourLabel && hourDesc) {
+    if (noRepeat) {
+      hourLabel.textContent = '每天几点刷新';
+      hourDesc.textContent = '到点后把抽过的内容全部放回，重新开始一轮。';
+    } else if (decayOn) {
+      hourLabel.textContent = '每天几点刷新概率';
+      hourDesc.textContent = '到点后所有内容概率归为相同，重新开始计算被抽次数。';
+    } else {
+      hourLabel.textContent = '每天几点刷新';
+      hourDesc.textContent = '到点后重新开始计算。';
+    }
+  }
   const rowDays = $('#rowRefreshDays');
   if (rowDays) rowDays.classList.toggle('is-locked', fixed);
 
