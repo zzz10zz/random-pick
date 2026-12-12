@@ -322,7 +322,7 @@
     </div>
 
     <div class="wordlist" id="wordList"></div>
-    <p class="note">概率条显示的是「下一次抽取」时的实际概率。同一个词今天被抽到第 3 次后开始降权，其他词相应上升，每天 4:00 全部恢复相同。</p>
+    <p class="note">概率条显示的是「下一次抽取」时的实际概率。同一个词当天被抽到设定的次数后开始降权，其他词相应上升，到刷新时刻全部恢复相同。</p>
   </main>
 
   <!-- ══ 设置 ══ -->
@@ -384,8 +384,18 @@
 
         <div class="setrow">
           <div>
-            <div class="set-label">被抽 3 次后的概率</div>
-            <div class="set-desc">其余词按剩余权重等比上升，每再多 3 次再降一档。</div>
+            <div class="set-label">被抽几次后开始降概率</div>
+            <div class="set-desc">默认 3 次。达到这个次数降一档，再每满同样次数再降一档。</div>
+          </div>
+          <div class="with-unit">
+            <input class="num" id="setThreshold" type="number" min="1" max="10" step="1" inputmode="numeric" aria-label="被抽几次后开始降概率"> 次
+          </div>
+        </div>
+
+        <div class="setrow">
+          <div>
+            <div class="set-label">每次下降的幅度</div>
+            <div class="set-desc">其余词按剩余权重等比上升。</div>
           </div>
           <div class="seg" role="group" aria-label="衰减幅度">
             <button type="button" data-decay="0.8">轻微</button>
@@ -397,8 +407,8 @@
     </section>
 
     <p class="note">
-      规则：所有词初始概率相同。同一个词在一个刷新周期内被抽到第 3 次，权重乘以 <span id="decayText">0.5</span>，第 6 次再乘一次，
-      其余词因此相对上升。每天 <span id="hourText">4:00</span> 刷新，概率全部恢复相同。
+      规则：所有词初始概率相同。同一个词在一个刷新周期内被抽到第 <span class="th">3</span> 次，权重乘以 <span id="decayText">0.5</span>，
+      之后每再满 <span class="th">3</span> 次再乘一次，其余词因此相对上升。每天 <span id="hourText">4:00</span> 刷新，概率全部恢复相同。
     </p>
 
     <section class="block">
@@ -425,10 +435,10 @@
 const FW = (function () {
   const DAY = 86400000;
   const DEFAULT_SETTINGS = {
-    resetHour: 4, decay: 0.5, pickCount: 1,
+    resetHour: 4, decay: 0.5, pickCount: 1, threshold: 3,
     title: '今天想做点什么', poolName: '词库', questionMark: true,
   };
-  const THRESHOLD = 3;
+  const THRESHOLD = 3; // 默认阈值，实际以设置里的 threshold 为准
 
   const pad = (n) => String(n).padStart(2, '0');
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -462,13 +472,17 @@ const FW = (function () {
     }
     return map;
   }
-  function decayLevel(count) { return count < THRESHOLD ? 0 : Math.floor(count / THRESHOLD); }
-  function factorFor(count, decay) { return Math.pow(decay, decayLevel(count)); }
+  function decayLevel(count, threshold) {
+    const t = threshold || THRESHOLD;
+    return count < t ? 0 : Math.floor(count / t);
+  }
+  function factorFor(count, decay, threshold) { return Math.pow(decay, decayLevel(count, threshold)); }
   function weights(state, now) {
     const counts = countToday(state, now);
+    const threshold = state.settings.threshold || THRESHOLD;
     const base = state.words.map((w) => {
       const c = counts[w.id] || 0;
-      return { word: w, count: c, level: decayLevel(c), weight: factorFor(c, state.settings.decay) };
+      return { word: w, count: c, level: decayLevel(c, threshold), weight: factorFor(c, state.settings.decay, threshold) };
     });
     const total = base.reduce((s, x) => s + x.weight, 0);
     return base.map((x) => ({ ...x, prob: total > 0 ? x.weight / total : 0 }));
@@ -510,6 +524,8 @@ const FW = (function () {
     if (Number.isFinite(decay) && decay >= 0.05 && decay <= 0.95) s.settings.decay = decay;
     const pc = Number(st.pickCount);
     if (Number.isFinite(pc) && pc >= 1 && pc <= 50) s.settings.pickCount = Math.round(pc);
+    const th = Number(st.threshold);
+    if (Number.isFinite(th) && th >= 1 && th <= 10) s.settings.threshold = Math.round(th);
     if (typeof st.title === 'string') {
       const t = st.title.trim().slice(0, 30);
       if (t) s.settings.title = t;
@@ -728,7 +744,7 @@ function renderHistory() {
         if (done.has(it.id)) continue;
         done.add(it.id);
         const c = counts[it.id] || 0;
-        if (c >= FW.THRESHOLD) chips.push(`<span class="chip">${esc(it.text)} · 当天第 ${c} 次</span>`);
+        if (c >= (state.settings.threshold || FW.THRESHOLD)) chips.push(`<span class="chip">${esc(it.text)} · 当天第 ${c} 次</span>`);
       }
       html.push(
         `<div class="rec"><div class="rec-top"><div class="rec-words">` +
@@ -758,7 +774,7 @@ function renderWords() {
   }
   box.innerHTML = ws.map(({ word, count, prob }) => {
     const pct = (prob * 100).toFixed(prob >= 0.1 ? 0 : 1);
-    const down = count >= FW.THRESHOLD;
+    const down = count >= (state.settings.threshold || FW.THRESHOLD);
     return `<div class="wordrow" data-id="${esc(word.id)}">
       <div class="word-main">
         <div class="word-text">${esc(word.text)}</div>
@@ -784,6 +800,7 @@ function renderWords() {
 function renderSettings() {
   $('#setCount').value = state.settings.pickCount;
   $('#setHour').value = state.settings.resetHour;
+  $('#setThreshold').value = state.settings.threshold || FW.DEFAULT_SETTINGS.threshold;
   $('#setTitle').value = state.settings.title || FW.DEFAULT_SETTINGS.title;
   $('#setPoolName').value = state.settings.poolName || FW.DEFAULT_SETTINGS.poolName;
   const qm = $('#setQmark');
@@ -791,6 +808,8 @@ function renderSettings() {
   $$('[data-decay]').forEach((b) => {
     b.setAttribute('aria-pressed', String(Number(b.dataset.decay) === state.settings.decay));
   });
+  const th = String(state.settings.threshold || FW.DEFAULT_SETTINGS.threshold);
+  $$('.th').forEach((el) => { el.textContent = th; });
   $('#decayText').textContent = String(state.settings.decay);
   $('#hourText').textContent = FW.pad(state.settings.resetHour) + ':00';
 }
@@ -942,6 +961,9 @@ function bindNumber(sel, key, min, max, after) {
       const nr = $('#nextReset');
       if (nr) nr.textContent = FW.nextResetLabel(Date.now(), iv);
     }
+    if (key === 'threshold') {
+      $$('.th').forEach((el) => { el.textContent = String(iv); });
+    }
     scheduleSave();
   });
   el.addEventListener('change', commit);
@@ -949,6 +971,7 @@ function bindNumber(sel, key, min, max, after) {
   el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { commit(); el.blur(); } });
 }
 bindNumber('#setCount', 'pickCount', 1, 50);
+bindNumber('#setThreshold', 'threshold', 1, 10);
 bindNumber('#setHour', 'resetHour', 0, 23, () => { toast('刷新时间已改为 ' + FW.pad(state.settings.resetHour) + ':00'); });
 
 function bindText(sel, key, maxLen, emptyLabel) {
