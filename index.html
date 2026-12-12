@@ -36,7 +36,13 @@
   ::placeholder{ color:var(--ink3); }
   :focus-visible{ outline:2px solid var(--ink); outline-offset:2px; border-radius:6px; }
 
-  .app{ max-width:660px; margin:0 auto; padding:20px 20px calc(48px + env(safe-area-inset-bottom)); }
+  .app{
+    max-width:660px; margin:0 auto; padding:20px 20px calc(48px + env(safe-area-inset-bottom));
+    min-height:100vh; min-height:100dvh;
+    display:flex; flex-direction:column;
+  }
+  .view{ flex:1 0 auto; }
+  .view[hidden]{ display:none !important; }
 
   /* ── 顶栏 ── */
   .top{ display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:44px; }
@@ -200,6 +206,9 @@
 
   /* ── 词库 ── */
   .toolbar{ display:flex; gap:8px; margin-bottom:20px; align-items:stretch; }
+  .add-fields{ flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; }
+  .input-detail{ font-size:13px; padding:9px 13px; }
+  .input-detail::placeholder{ color:var(--ink3); }
   .input{
     flex:1 1 auto; min-width:0; width:100%; background:var(--soft); border:1px solid var(--line);
     border-radius:10px; padding:11px 13px; font-size:15px; color:var(--ink);
@@ -305,6 +314,32 @@
   .foot{ margin-top:56px; padding-top:18px; border-top:1px solid var(--line); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:11.5px; color:var(--ink3); }
   .foot .sign{ flex-basis:100%; text-align:center; margin-top:2px; font-size:10.5px; letter-spacing:.1em; opacity:.65; }
 
+  /* ── 确认弹窗（自绘，窗口居中覆盖） ── */
+  .modal{
+    position:fixed; inset:0; z-index:70;
+    display:flex; align-items:center; justify-content:center;
+    padding:24px;
+    background:rgba(0,0,0,.34);
+  }
+  .modal[hidden]{ display:none !important; }
+  .modal-card{
+    width:100%; max-width:360px;
+    background:var(--surface); border:1px solid var(--line);
+    border-radius:16px; padding:22px 22px 18px;
+    box-shadow:0 24px 80px rgba(0,0,0,.28);
+    animation:modalIn .18s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes modalIn{
+    from{ opacity:0; transform:translateY(8px) scale(.98); }
+    to{ opacity:1; transform:none; }
+  }
+  .modal-msg{ margin:0 0 20px; font-size:14.5px; line-height:1.75; word-break:break-word; }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:8px; }
+  @media (prefers-color-scheme: dark){
+    .modal{ background:rgba(0,0,0,.55); }
+  }
+
+  /* ── 轻提示 ── */
   .toast{
     position:fixed; left:50%; bottom:28px; transform:translate(-50%, 14px);
     background:var(--ink); color:var(--bg); font-size:13px; padding:9px 16px; border-radius:999px;
@@ -375,7 +410,10 @@
   <!-- ══ 词库 ══ -->
   <main class="view" id="view-words" role="tabpanel" aria-labelledby="tab-words" hidden>
     <form class="toolbar" id="addForm" autocomplete="off">
-      <input class="input" id="newWord" maxlength="40" placeholder="添加一个词，回车确认" aria-label="新词">
+      <div class="add-fields">
+        <input class="input" id="newWord" maxlength="40" placeholder="添加一个词，回车确认" aria-label="新词">
+        <input class="input input-detail" id="newDetail" maxlength="200" placeholder="详情（可选，不填就不显示）" aria-label="详情">
+      </div>
       <button class="btn" id="addBtn" type="submit">添加</button>
     </form>
 
@@ -1194,7 +1232,14 @@ function doDraw() {
 
 $('#drawBtn').addEventListener('click', doDraw);
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { showView('draw'); return; }
+  const modal = $('#modal');
+  const modalOpen = modal && !modal.hidden;
+  if (e.key === 'Escape') {
+    if (modalOpen) { closeConfirm(); return; }
+    showView('draw');
+    return;
+  }
+  if (modalOpen) return;
   if (e.target.closest('input, textarea, [contenteditable]')) return;
   if (e.key === ' ' || e.key === 'Enter') {
     if (!$('#view-draw').hidden) { e.preventDefault(); doDraw(); }
@@ -1202,20 +1247,28 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ══════════════ 词库操作 ══════════════ */
-function addWord(text) {
+function addWord(text, detail) {
   const unit = unitName();
   text = text.trim();
+  detail = (detail || '').trim().slice(0, 200);
   if (!text) return false;
   if (text.length > 40) { toast(`一个${unit}最多 40 个字符`); return false; }
   if (state.words.some((w) => w.text === text)) { toast('「' + text + '」已经在词库里了'); return false; }
-  state.words.push({ id: FW.uid(), text });
+  const entry = { id: FW.uid(), text };
+  if (detail) entry.detail = detail;
+  state.words.push(entry);
   save(); renderAll();
   return true;
 }
 $('#addForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const input = $('#newWord');
-  if (addWord(input.value)) { input.value = ''; input.focus(); }
+  const detailInput = $('#newDetail');
+  if (addWord(input.value, detailInput ? detailInput.value : '')) {
+    input.value = '';
+    if (detailInput) detailInput.value = '';
+    input.focus();
+  }
 });
 $('#newWord').addEventListener('keydown', (e) => { if (e.key === 'Escape') e.target.blur(); });
 
