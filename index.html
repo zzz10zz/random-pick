@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>随机选词器</title>
+<style>
+  :root{
+    --bg:#ffffff; --surface:#ffffff; --soft:#f6f6f4; --soft2:#f0f0ed;
+    --line:#e4e4df; --line2:#d2d2cb;
+    --ink:#111111; --ink2:#57574f; --ink3:#93938b;
+    --radius:14px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+            "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d0d0d; --surface:#151514; --soft:#1c1c1a; --soft2:#242422;
+      --line:#2c2c29; --line2:#3b3b37;
+      --ink:#f2f2ee; --ink2:#a3a39b; --ink3:#6f6f68;
+    }
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:var(--font); font-size:15px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{ font-family:inherit; font-size:inherit; color:inherit; cursor:pointer; background:none; border:none; padding:0; }
+  input{ font-family:inherit; font-size:inherit; color:inherit; }
+  ::placeholder{ color:var(--ink3); }
+  :focus-visible{ outline:2px solid var(--ink); outline-offset:2px; border-radius:6px; }
+
+  .app{ max-width:660px; margin:0 auto; padding:20px 20px calc(48px + env(safe-area-inset-bottom)); }
+
+  /* ── 顶栏 ── */
+  .top{ display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:44px; }
+  .brand{ display:flex; align-items:center; gap:9px; font-size:13px; letter-spacing:.14em; color:var(--ink2); font-weight:600; }
+  .brand-dot{ width:6px; height:6px; background:var(--ink); border-radius:50%; }
+  .nav{ display:flex; gap:2px; background:var(--soft); padding:3px; border-radius:999px; }
+  .nav button{
+    padding:5px 13px; border-radius:999px; font-size:13px; color:var(--ink3);
+    transition:background .15s, color .15s; white-space:nowrap;
+  }
+  .nav button[aria-selected="true"]{ background:var(--surface); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.06); }
+
+  /* ── 抽取区 ── */
+  .hero{ margin-bottom:26px; }
+  .eyebrow{
+    display:flex; align-items:center; gap:9px;
+    font-family:var(--font); font-size:10.5px; font-weight:600;
+    letter-spacing:.34em; text-indent:.34em; color:var(--ink3);
+    text-transform:uppercase; margin:0 0 12px;
+  }
+  .eyebrow::after{ content:""; flex:0 0 26px; height:1px; background:var(--line2); }
+  .question{
+    font-family:"Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+    font-size:clamp(30px, 7.6vw, 34px);
+    font-weight:700;
+    line-height:1.45;
+    letter-spacing:.045em;
+    margin:0;
+    padding-bottom:14px;
+    color:var(--ink);
+    -webkit-background-clip:text; background-clip:text;
+    background-image:linear-gradient(100deg, var(--ink) 8%, #2b2b28 60%, var(--ink3) 100%);
+    -webkit-text-fill-color:transparent;
+    background-repeat:no-repeat;
+    position:relative;
+  }
+  .question::after{
+    content:""; position:absolute; left:0; bottom:0;
+    width:38px; height:1.5px; border-radius:2px;
+    background:var(--ink);
+    opacity:.75;
+  }
+  @media (prefers-color-scheme: dark){
+    .question{ background-image:linear-gradient(100deg, var(--ink) 8%, #d8d8cf 60%, var(--ink2) 100%); }
+    .question::after{ background:var(--ink2); }
+  }
+  .question em{ font-style:normal; letter-spacing:.16em; }
+  .question .qmark{ font-family:Georgia, serif; letter-spacing:0; opacity:.55; }
+
+  /* ── 抽取结果：独立编号列表，和标题拉开层级 ── */
+  .result{ margin:0 0 28px; min-height:1.2em; }
+  .result-idle{
+    display:flex; align-items:center; gap:9px;
+    margin:0; font-size:13px; color:var(--ink3); letter-spacing:.06em;
+  }
+  .result-idle::before{
+    content:""; width:5px; height:5px; border-radius:50%;
+    background:var(--line2); flex:none;
+  }
+  .result[data-state="loading"]{
+    font-size:13px; color:var(--ink3); letter-spacing:.1em;
+  }
+  .picks{ list-style:none; margin:0; padding:0; }
+  .pick{
+    padding:16px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .pick:first-child{ border-top:1px solid var(--line); }
+  .pick-word{
+    font-family:"Kaiti SC", "KaiTi", "楷体", "STKaiti", "Songti SC", "STSong", serif;
+    font-size:clamp(22px, 5.6vw, 25px); font-weight:400;
+    line-height:1.5; letter-spacing:.045em;
+    word-break:break-word;
+  }
+  .pick.enter{ animation:pickIn .44s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes pickIn{
+    from{ opacity:0; transform:translateY(.35em); }
+    to{ opacity:1; transform:none; }
+  }
+
+  .stage{ border:1px solid var(--line); border-radius:var(--radius); padding:4px 4px 0; background:var(--soft); }
+  .draw-btn{
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    width:100%; min-height:96px; border-radius:11px;
+    background:var(--ink); color:var(--bg);
+    font-size:19px; font-weight:650; letter-spacing:.24em;
+    transition:transform .08s ease, filter .15s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .draw-btn:hover{ filter:brightness(.86); }
+  .draw-btn:active{ transform:scale(.985); }
+  .draw-btn[disabled]{ background:var(--soft2); color:var(--ink3); cursor:not-allowed; letter-spacing:.06em; font-size:14px; font-weight:500; }
+  .draw-btn .ico{ width:17px; height:17px; }
+  body.rolling .result{ opacity:.45; transition:opacity .12s; }
+
+  .meta{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:18px; font-size:12.5px; color:var(--ink3); }
+  .meta .dot{ padding:0 6px; color:var(--line2); }
+  .stat{ font-variant-numeric:tabular-nums; }
+
+  /* ── 通用块 ── */
+  .block{ margin-top:40px; }
+  .block-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:14px; }
+  .block-head h3{ font-size:12px; font-weight:700; letter-spacing:.16em; color:var(--ink3); margin:0; text-transform:uppercase; }
+  .faded{ color:var(--ink3); font-size:12.5px; }
+
+  .empty{
+    border:1px dashed var(--line2); border-radius:var(--radius);
+    padding:34px 20px; text-align:center; color:var(--ink3); font-size:13.5px;
+  }
+  .empty b{ color:var(--ink2); font-weight:600; }
+
+  /* ── 记录 ── */
+  .daygroup{ margin-bottom:26px; }
+  .daylabel{
+    display:flex; align-items:center; gap:10px; margin:0 0 12px;
+    font-size:12px; color:var(--ink3); font-variant-numeric:tabular-nums;
+  }
+  .daylabel .ln{ flex:1; height:1px; background:var(--line); }
+  .rec{ padding:11px 0; border-bottom:1px solid var(--line); }
+  .rec:last-child{ border-bottom:none; }
+  .rec-top{ display:flex; align-items:baseline; gap:10px; }
+  .rec-words{ flex:1; display:flex; flex-wrap:wrap; gap:4px 0; font-size:15px; }
+  .rec-words .sep{ color:var(--line2); padding:0 7px; }
+  .rec-time{ font-family:var(--mono); font-size:12px; color:var(--ink3); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .rec-tags{ display:flex; flex-wrap:wrap; gap:6px; margin-top:5px; }
+  .chip{ font-size:11px; color:var(--ink3); border:1px solid var(--line); border-radius:999px; padding:1px 7px; font-variant-numeric:tabular-nums; }
+  .linkbtn{ font-size:12.5px; color:var(--ink3); text-decoration:underline; text-underline-offset:2px; text-decoration-color:var(--line2); }
+  .linkbtn:hover{ color:var(--ink); }
+
+  /* ── 词库 ── */
+  .toolbar{ display:flex; gap:8px; margin-bottom:20px; align-items:stretch; }
+  .input{
+    flex:1 1 auto; min-width:0; width:100%; background:var(--soft); border:1px solid var(--line);
+    border-radius:10px; padding:11px 13px; font-size:15px; color:var(--ink);
+    transition:border-color .15s, background .15s;
+  }
+  .input:focus{ outline:none; border-color:var(--ink); background:var(--surface); }
+  .toolbar .btn{ flex:0 0 auto; }
+  .btn{
+    border:1px solid var(--ink); background:var(--ink); color:var(--bg);
+    border-radius:10px; padding:11px 18px; font-size:14px; font-weight:600; white-space:nowrap;
+    transition:filter .15s, transform .08s;
+  }
+  .btn:hover{ filter:brightness(.85); }
+  .btn:active{ transform:scale(.98); }
+  .btn[disabled]{ opacity:.4; cursor:not-allowed; filter:none; }
+  .btn-sm{ padding:7px 12px; font-size:13px; border-radius:8px; }
+  .ghost{ background:transparent; color:var(--ink2); border:1px solid var(--line2); }
+  .ghost:hover{ background:var(--soft); color:var(--ink); filter:none; }
+  .ghost.danger:hover{ border-color:var(--ink); color:var(--ink); }
+  .row{ display:flex; align-items:center; gap:10px; }
+  .row .grow{ flex:1; min-width:0; }
+
+  .wordlist{ border-top:1px solid var(--line); }
+  .wordrow{ display:flex; align-items:center; gap:12px; padding:12px 2px; border-bottom:1px solid var(--line); }
+  .word-main{ flex:1; min-width:0; }
+  .word-text{ font-size:15px; word-break:break-word; }
+  .word-sub{ display:flex; align-items:center; gap:8px; margin-top:5px; }
+  .bar{ width:56px; height:3px; background:var(--soft2); border-radius:2px; overflow:hidden; flex:none; }
+  .bar i{ display:block; height:100%; background:var(--ink); border-radius:2px; transition:width .3s; }
+  .pct{ font-size:11.5px; color:var(--ink3); font-variant-numeric:tabular-nums; font-family:var(--mono); }
+  .word-actions{ display:flex; gap:2px; flex:none; opacity:.45; transition:opacity .15s; }
+  .wordrow:hover .word-actions, .wordrow:focus-within .word-actions{ opacity:1; }
+  .icon-btn{ width:30px; height:30px; display:grid; place-items:center; border-radius:7px; color:var(--ink2); }
+  .icon-btn:hover{ background:var(--soft); color:var(--ink); }
+  .icon-btn svg{ width:15px; height:15px; }
+
+  /* ── 设置 ── */
+  .card{ border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; }
+  .setrow{ display:flex; align-items:center; justify-content:space-between; gap:20px; padding:16px; border-bottom:1px solid var(--line); }
+  .setrow:last-child{ border-bottom:none; }
+  .set-label{ font-size:14px; }
+  .set-desc{ font-size:12px; color:var(--ink3); margin-top:2px; line-height:1.5; }
+  .num{
+    width:74px; text-align:center; background:var(--soft); border:1px solid var(--line);
+    border-radius:8px; padding:7px 6px; font-size:14px; font-family:var(--mono); flex:none;
+  }
+  .num:focus{ outline:none; border-color:var(--ink); background:var(--surface); }
+  .text-input{
+    width:190px; flex:none; background:var(--soft); border:1px solid var(--line);
+    border-radius:8px; padding:8px 11px; font-size:14px; color:var(--ink);
+    transition:border-color .15s, background .15s;
+  }
+  .text-input:focus{ outline:none; border-color:var(--ink); background:var(--surface); }
+  .with-unit{ display:flex; align-items:center; gap:6px; font-size:13px; color:var(--ink3); flex:none; }
+  .seg{ display:flex; gap:2px; background:var(--soft); padding:3px; border-radius:8px; flex:none; }
+  .seg button{ padding:5px 11px; border-radius:6px; font-size:13px; color:var(--ink3); }
+  .seg button[aria-pressed="true"]{ background:var(--surface); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.05); }
+  .note{ font-size:12px; color:var(--ink3); line-height:1.75; margin:14px 0 0; }
+  .note code{ font-family:var(--mono); font-size:11.5px; background:var(--soft); padding:1px 5px; border-radius:4px; }
+
+  /* ── 底部 ── */
+  .foot{ margin-top:56px; padding-top:18px; border-top:1px solid var(--line); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:11.5px; color:var(--ink3); }
+
+  .toast{
+    position:fixed; left:50%; bottom:28px; transform:translate(-50%, 14px);
+    background:var(--ink); color:var(--bg); font-size:13px; padding:9px 16px; border-radius:999px;
+    opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:50; max-width:88vw;
+    box-shadow:0 8px 24px rgba(0,0,0,.18);
+  }
+  .toast.show{ opacity:1; transform:translate(-50%, 0); }
+  .view[hidden]{ display:none !important; }
+
+  @media (max-width:520px){
+    .app{ padding-left:16px; padding-right:16px; }
+    .top{ margin-bottom:34px; }
+    .brand span{ display:none; }
+    .draw-btn{ min-height:88px; font-size:18px; }
+    .meta{ flex-wrap:wrap; }
+    .setrow{ padding:14px 13px; }
+    .word-actions{ opacity:1; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ animation-duration:.001s !important; transition-duration:.001s !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><i class="brand-dot"></i><span>随机选词器</span></div>
+    <nav class="nav" role="tablist" aria-label="切换视图">
+      <button role="tab" id="tab-draw" aria-selected="true" aria-controls="view-draw">抽取</button>
+      <button role="tab" id="tab-words" aria-selected="false" aria-controls="view-words"><span id="poolTabLabel">词库</span></button>
+      <button role="tab" id="tab-settings" aria-selected="false" aria-controls="view-settings">设置</button>
+    </nav>
+  </header>
+
+  <!-- ══ 抽取 ══ -->
+  <main class="view" id="view-draw" role="tabpanel" aria-labelledby="tab-draw">
+    <div class="hero">
+      <p class="eyebrow">随机设定</p>
+      <h1 class="question"><span id="questionText">今天要写什么设定呢</span><span class="qmark">？</span></h1>
+    </div>
+    <div class="result" id="headline" data-state="idle" aria-live="polite">
+      <p class="result-idle">尚未抽取</p>
+    </div>
+
+    <div class="stage">
+      <button class="draw-btn" id="drawBtn" type="button">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-7.5 7.5"/><path d="M3 21l7.5-7.5"/>
+          <path d="M15 12.5 21 21h-5"/><path d="M9 11.5 3 3h5"/>
+        </svg>
+        抽取
+      </button>
+    </div>
+
+    <div class="meta">
+      <div><span class="stat" id="todayStat">今天抽取 0 次</span><span class="dot">·</span><span id="nextReset">--</span></div>
+      <div class="stat" id="poolStat">词库 0 个词</div>
+    </div>
+
+    <section class="block">
+      <div class="block-head">
+        <h3>抽取记录</h3>
+        <button class="linkbtn" id="clearHistory" type="button" hidden>清空记录</button>
+      </div>
+      <div id="history"></div>
+    </section>
+  </main>
+
+  <!-- ══ 词库 ══ -->
+  <main class="view" id="view-words" role="tabpanel" aria-labelledby="tab-words" hidden>
+    <form class="toolbar" id="addForm" autocomplete="off">
+      <input class="input" id="newWord" maxlength="40" placeholder="添加一个词，回车确认" aria-label="新词">
+      <button class="btn" id="addBtn" type="submit">添加</button>
+    </form>
+
+    <div class="row" style="margin-bottom:16px; font-size:12.5px; color:var(--ink3);">
+      <span class="grow" id="wordsCount">共 0 个词</span>
+      <button class="linkbtn" id="exportBtn" type="button">导出备份</button>
+      <button class="linkbtn" id="importBtn" type="button">导入</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+
+    <div class="wordlist" id="wordList"></div>
+    <p class="note">概率条显示的是「下一次抽取」时的实际概率。同一个词今天被抽到第 3 次后开始降权，其他词相应上升，每天 4:00 全部恢复相同。</p>
+  </main>
+
+  <!-- ══ 设置 ══ -->
+  <main class="view" id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+    <section class="block" style="margin-top:0">
+      <div class="block-head"><h3>文字</h3></div>
+      <div class="card">
+        <div class="setrow">
+          <div>
+            <div class="set-label">标题文字</div>
+            <div class="set-desc">抽取页最上方那句话，问号会自动补在末尾。</div>
+          </div>
+          <input class="text-input" id="setTitle" maxlength="30" placeholder="今天要写什么设定呢？" aria-label="标题文字">
+        </div>
+
+        <div class="setrow">
+          <div>
+            <div class="set-label">词库的名字</div>
+            <div class="set-desc">显示在顶部标签和统计里，比如「灵感库」「点子」。</div>
+          </div>
+          <input class="text-input" id="setPoolName" maxlength="12" placeholder="词库" aria-label="词库名称">
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="block-head"><h3>抽取规则</h3></div>
+      <div class="card">
+        <div class="setrow">
+          <div>
+            <div class="set-label">每次抽取几个词</div>
+            <div class="set-desc">抽取结果里不会重复。</div>
+          </div>
+          <div class="with-unit">
+            <input class="num" id="setCount" type="number" min="1" max="50" step="1" inputmode="numeric" aria-label="每次抽取个数"> 个
+          </div>
+        </div>
+
+        <div class="setrow">
+          <div>
+            <div class="set-label">每天几点刷新概率</div>
+            <div class="set-desc">到点后所有词概率归为相同，重新开始计算被抽次数。</div>
+          </div>
+          <div class="with-unit">
+            <input class="num" id="setHour" type="number" min="0" max="23" step="1" inputmode="numeric" aria-label="刷新时间（时）"> 时
+          </div>
+        </div>
+
+        <div class="setrow">
+          <div>
+            <div class="set-label">被抽 3 次后的概率</div>
+            <div class="set-desc">其余词按剩余权重等比上升，每再多 3 次再降一档。</div>
+          </div>
+          <div class="seg" role="group" aria-label="衰减幅度">
+            <button type="button" data-decay="0.8">轻微</button>
+            <button type="button" data-decay="0.5">一半</button>
+            <button type="button" data-decay="0.25">明显</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p class="note">
+      规则：所有词初始概率相同。同一个词在一个刷新周期内被抽到第 3 次，权重乘以 <span id="decayText">0.5</span>，第 6 次再乘一次，
+      其余词因此相对上升。每天 <span id="hourText">4:00</span> 刷新，概率全部恢复相同。
+    </p>
+
+    <section class="block">
+      <div class="block-head"><h3>数据</h3></div>
+      <div class="row" style="flex-wrap:wrap; gap:8px;">
+        <button class="btn-sm ghost" id="exportBtn2" type="button">导出备份（JSON）</button>
+        <button class="btn-sm ghost" id="importBtn2" type="button">导入备份</button>
+        <button class="btn-sm ghost danger" id="clearAll" type="button">清空全部数据</button>
+      </div>
+      <p class="note">数据只保存在这台设备的这个浏览器里，不会上传。换浏览器、清缓存或换电脑前，先导出备份。</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>本地存储 · 无需联网</span>
+    <span id="savedAt"></span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ══════════════ 核心逻辑（纯函数） ══════════════ */
+const FW = (function () {
+  const DAY = 86400000;
+  const DEFAULT_SETTINGS = {
+    resetHour: 4, decay: 0.5, pickCount: 1,
+    title: '今天要写什么设定呢', poolName: '词库',
+  };
+  const THRESHOLD = 3;
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const dayLabel = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const clockLabel = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const fmtDateTime = (ts) => { const d = new Date(ts); return `${dayLabel(d)} ${clockLabel(d)}`; };
+
+  function periodStart(now, resetHour) {
+    const d = new Date(now);
+    d.setHours(resetHour, 0, 0, 0);
+    if (d.getTime() > now) d.setTime(d.getTime() - DAY);
+    return d.getTime();
+  }
+  function nextReset(now, resetHour) {
+    const d = new Date(periodStart(now, resetHour));
+    d.setDate(d.getDate() + 1);
+    return d.getTime();
+  }
+  function nextResetLabel(now, resetHour) {
+    const ms = nextReset(now, resetHour) - now;
+    const h = Math.floor(ms / 3600000);
+    const m = Math.floor((ms % 3600000) / 60000);
+    return h > 0 ? `${h} 小时 ${m} 分后刷新` : `${m} 分钟后刷新`;
+  }
+  function countToday(state, now) {
+    const start = periodStart(now, state.settings.resetHour);
+    const map = {};
+    for (const h of state.history) {
+      if (h.at < start) continue;
+      for (const it of h.words) { if (it && it.id) map[it.id] = (map[it.id] || 0) + 1; }
+    }
+    return map;
+  }
+  function decayLevel(count) { return count < THRESHOLD ? 0 : Math.floor(count / THRESHOLD); }
+  function factorFor(count, decay) { return Math.pow(decay, decayLevel(count)); }
+  function weights(state, now) {
+    const counts = countToday(state, now);
+    const base = state.words.map((w) => {
+      const c = counts[w.id] || 0;
+      return { word: w, count: c, level: decayLevel(c), weight: factorFor(c, state.settings.decay) };
+    });
+    const total = base.reduce((s, x) => s + x.weight, 0);
+    return base.map((x) => ({ ...x, prob: total > 0 ? x.weight / total : 0 }));
+  }
+  function pick(state, k, now, rng) {
+    const rand = rng || Math.random;
+    const pool = weights(state, now).filter((x) => x.weight > 0)
+      .map((x) => ({ id: x.word.id, text: x.word.text, weight: x.weight }));
+    const out = [];
+    const n = Math.min(Math.max(1, Math.floor(k)), pool.length);
+    for (let i = 0; i < n; i++) {
+      const total = pool.reduce((s, x) => s + x.weight, 0);
+      let r = rand() * total, idx = pool.length - 1;
+      for (let j = 0; j < pool.length; j++) { r -= pool[j].weight; if (r < 0) { idx = j; break; } }
+      out.push({ id: pool[idx].id, text: pool[idx].text });
+      pool.splice(idx, 1);
+    }
+    return out;
+  }
+  function emptyState() {
+    return { version: 1, words: [], history: [], settings: { ...DEFAULT_SETTINGS } };
+  }
+  function normalize(raw) {
+    const s = emptyState();
+    if (!raw || typeof raw !== 'object') return s;
+    const seen = new Set();
+    if (Array.isArray(raw.words)) {
+      for (const w of raw.words) {
+        const text = w && typeof w.text === 'string' ? w.text.trim() : '';
+        if (!text || text.length > 40 || seen.has(text)) continue;
+        seen.add(text);
+        s.words.push({ id: w.id ? String(w.id) : uid(), text });
+      }
+    }
+    const st = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
+    const hour = Number(st.resetHour);
+    if (Number.isFinite(hour)) s.settings.resetHour = Math.min(23, Math.max(0, Math.round(hour)));
+    const decay = Number(st.decay);
+    if (Number.isFinite(decay) && decay >= 0.05 && decay <= 0.95) s.settings.decay = decay;
+    const pc = Number(st.pickCount);
+    if (Number.isFinite(pc) && pc >= 1 && pc <= 50) s.settings.pickCount = Math.round(pc);
+    if (typeof st.title === 'string') {
+      const t = st.title.trim().slice(0, 30);
+      if (t) s.settings.title = t;
+    }
+    if (typeof st.poolName === 'string') {
+      const p = st.poolName.trim().slice(0, 12);
+      if (p) s.settings.poolName = p;
+    }
+    if (Array.isArray(raw.history)) {
+      for (const h of raw.history) {
+        if (!h || !Number.isFinite(h.at) || !Array.isArray(h.words) || !h.words.length) continue;
+        const words = h.words.filter((x) => x && typeof x.text === 'string')
+          .map((x) => ({ id: x.id ? String(x.id) : '', text: x.text }));
+        if (!words.length) continue;
+        s.history.push({ at: h.at, words });
+      }
+      s.history.sort((a, b) => a.at - b.at);
+    }
+    return s;
+  }
+
+  return { DAY, DEFAULT_SETTINGS, THRESHOLD, uid, pad, dayLabel, clockLabel, fmtDateTime,
+    periodStart, nextReset, nextResetLabel, countToday, decayLevel, factorFor, weights, pick,
+    emptyState, normalize };
+})();
+
+/* ══════════════ 状态存取 ══════════════ */
+const STORE_KEY = 'word-picker.v1';
+const SEED = [
+  '废土上的灯塔', '会说话的猫', '雨夜的列车', '失忆的国王', '倒着走的人',
+  '收集影子的人', '第 13 个月', '不会冷的海', '一座只开晚上的图书馆', '和月亮签了合同',
+];
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return FW.normalize(JSON.parse(raw));
+  } catch (e) {
+    console.warn('读取失败，使用空词库', e);
+  }
+  const s = FW.emptyState();
+  s.words = SEED.map((text) => ({ id: FW.uid(), text }));
+  return s;
+}
+
+let state = loadState();
+let lastPicked = [];
+let rolling = false;
+
+/* ══════════════ DOM 小工具 ══════════════ */
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let toastTimer;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+}
+
+function save(opts) {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    const el = $('#savedAt');
+    if (el && !(opts && opts.silent)) el.textContent = '已保存 ' + FW.clockLabel(new Date()) + ' · 实时保存';
+  } catch (e) {
+    toast('保存失败：浏览器存储不可用（请用 Chrome / Edge 直接打开本文件）');
+  }
+}
+
+/** 当前刷新周期内的抽取次数（按次算，不按词算） */
+function drawsInPeriod(st, now) {
+  const start = FW.periodStart(now, st.settings.resetHour);
+  return st.history.filter((h) => h.at >= start).length;
+}
+
+/* ── 实时保存：输入类操作边改边存（250ms 合并），关闭页面前强制落盘 ── */
+let saveTimer = null;
+let saveDirty = false;
+
+function setSaveStatus(text) {
+  const el = $('#savedAt');
+  if (el) el.textContent = text;
+}
+
+function scheduleSave() {
+  saveDirty = true;
+  setSaveStatus('保存中…');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushSave, 250);
+}
+
+function flushSave() {
+  clearTimeout(saveTimer);
+  if (!saveDirty) return;
+  saveDirty = false;
+  save();
+}
+
+/** 把可自定义的文案（标题、词库名）应用到界面 */
+function applyTexts() {
+  const title = state.settings.title || FW.DEFAULT_SETTINGS.title;
+  const pool = state.settings.poolName || FW.DEFAULT_SETTINGS.poolName;
+  const q = $('#questionText');
+  if (q) q.textContent = title;
+  const tab = $('#poolTabLabel');
+  if (tab) tab.textContent = pool;
+  document.title = title;
+  const stat = $('#poolStat');
+  if (stat) stat.textContent = `${pool} ${state.words.length} 个词`;
+  const wordsView = $('#view-words');
+  if (wordsView) wordsView.setAttribute('aria-label', pool);
+  const addInput = $('#newWord');
+  if (addInput) addInput.setAttribute('placeholder', `添加一个${pool}里的词，回车确认`);
+}
+
+/** 结果区回到「尚未抽取 / 空词库」的静态状态 */
+function renderIdle(text) {
+  const head = $('#headline');
+  head.dataset.state = 'idle';
+  head.innerHTML = `<p class="result-idle">${esc(text)}</p>`;
+}
+
+/* ══════════════ 渲染：抽取页 ══════════════ */
+function renderDraw() {
+  const now = Date.now();
+  const n = state.words.length;
+  const btn = $('#drawBtn');
+  const pool = state.settings.poolName || FW.DEFAULT_SETTINGS.poolName;
+
+  const drawsToday = drawsInPeriod(state, now);
+  $('#poolStat').textContent = `${pool} ${n} 个词`;
+  $('#todayStat').textContent = `今天抽取 ${drawsToday} 次`;
+  $('#nextReset').textContent = FW.nextResetLabel(now, state.settings.resetHour);
+
+  if (!n) {
+    renderIdle(`${pool}还是空的，先去${pool}添加几个词`);
+    btn.disabled = true;
+    btn.textContent = `先去${pool}添加词`;
+    $('#clearHistory').hidden = state.history.length === 0;
+    renderHistory();
+    return;
+  }
+  btn.disabled = false;
+  btn.innerHTML = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-7.5 7.5"/><path d="M3 21l7.5-7.5"/><path d="M15 12.5 21 21h-5"/><path d="M9 11.5 3 3h5"/></svg>抽取`;
+  if (!rolling && !lastPicked.length) renderIdle('尚未抽取');
+  $('#clearHistory').hidden = state.history.length === 0;
+  renderHistory();
+}
+
+function renderHeadlineWords(words) {
+  const head = $('#headline');
+  head.dataset.state = 'result';
+  head.innerHTML =
+    '<ul class="picks">' +
+    words.map((w) =>
+      `<li class="pick"><span class="pick-word">${esc(w.text)}</span></li>`
+    ).join('') +
+    '</ul>';
+  Array.from(head.querySelectorAll('.pick')).forEach((el, i) => {
+    el.classList.add('enter');
+    el.style.animationDelay = (i * 0.06) + 's';
+  });
+}
+
+function renderHistory() {
+  const box = $('#history');
+  if (!state.history.length) {
+    box.innerHTML = '<div class="empty">还没有抽取记录。按上面的<b>抽取</b>按钮，这里会记下每次的结果和时间。</div>';
+    return;
+  }
+  const now = Date.now();
+  const todayStart = FW.periodStart(now, state.settings.resetHour);
+  const groups = new Map();
+  for (let i = state.history.length - 1; i >= 0; i--) {
+    const h = state.history[i];
+    const start = FW.periodStart(h.at, state.settings.resetHour);
+    if (!groups.has(start)) groups.set(start, []);
+    groups.get(start).push(h);
+  }
+  // 按时间正序累加每个词在「当前刷新周期」内的出现次数，供「当天第 N 次」标签使用
+  const running = {};
+  const seenThisPeriod = {};
+  const timesAt = new Map();
+  for (const h of state.history) {
+    const p = FW.periodStart(h.at, state.settings.resetHour);
+    if (seenThisPeriod.period !== p) { seenThisPeriod.period = p; for (const k of Object.keys(running)) delete running[k]; }
+    const map = {};
+    for (const it of h.words) {
+      running[it.id] = (running[it.id] || 0) + 1;
+      map[it.id] = running[it.id];
+    }
+    timesAt.set(h, map);
+  }
+
+  const html = [];
+  for (const [start, items] of groups) {
+    const d = new Date(start);
+    const label = `${FW.dayLabel(d)} · ${FW.pad(state.settings.resetHour)}:00 起`;
+    const tag = start === todayStart ? '<span class="chip">本周期</span>' : '';
+    html.push(`<div class="daygroup"><div class="daylabel"><span>${label}</span>${tag}<i class="ln"></i></div>`);
+    for (const h of items) {
+      const counts = timesAt.get(h) || {};
+      const done = new Set();
+      const chips = [];
+      for (const it of h.words) {
+        if (done.has(it.id)) continue;
+        done.add(it.id);
+        const c = counts[it.id] || 0;
+        if (c >= FW.THRESHOLD) chips.push(`<span class="chip">${esc(it.text)} · 当天第 ${c} 次</span>`);
+      }
+      html.push(
+        `<div class="rec"><div class="rec-top"><div class="rec-words">` +
+        h.words.map((it) => esc(it.text)).join('<span class="sep">·</span>') +
+        `</div><time class="rec-time" title="${FW.fmtDateTime(h.at)}">${FW.clockLabel(new Date(h.at))}</time></div>` +
+        (chips.length ? `<div class="rec-tags">${chips.join('')}</div>` : '') +
+        `</div>`
+      );
+    }
+    html.push('</div>');
+  }
+  box.innerHTML = html.join('');
+}
+
+/* ══════════════ 渲染：词库 ══════════════ */
+function renderWords() {
+  const box = $('#wordList');
+  const now = Date.now();
+  const ws = FW.weights(state, now);
+  const maxP = Math.max(...ws.map((x) => x.prob), 0.0001);
+  const pool = state.settings.poolName || FW.DEFAULT_SETTINGS.poolName;
+  $('#wordsCount').textContent = `共 ${state.words.length} 个词`;
+
+  if (!state.words.length) {
+    box.innerHTML = `<div class="empty" style="margin-top:4px">${esc(pool)}是空的，在上面输入框里添加第一个词。</div>`;
+    return;
+  }
+  box.innerHTML = ws.map(({ word, count, prob }) => {
+    const pct = (prob * 100).toFixed(prob >= 0.1 ? 0 : 1);
+    const down = count >= FW.THRESHOLD;
+    return `<div class="wordrow" data-id="${esc(word.id)}">
+      <div class="word-main">
+        <div class="word-text">${esc(word.text)}</div>
+        <div class="word-sub">
+          <span class="bar"><i style="width:${Math.max(2, (prob / maxP) * 100).toFixed(1)}%"></i></span>
+          <span class="pct">${pct}%</span>
+          ${down ? `<span class="chip">今天已抽 ${count} 次</span>` : ''}
+        </div>
+      </div>
+      <div class="word-actions">
+        <button class="icon-btn" data-act="edit" title="重命名" aria-label="重命名">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
+        <button class="icon-btn" data-act="del" title="删除" aria-label="删除">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ══════════════ 渲染：设置 ══════════════ */
+function renderSettings() {
+  $('#setCount').value = state.settings.pickCount;
+  $('#setHour').value = state.settings.resetHour;
+  $('#setTitle').value = state.settings.title || FW.DEFAULT_SETTINGS.title;
+  $('#setPoolName').value = state.settings.poolName || FW.DEFAULT_SETTINGS.poolName;
+  $$('[data-decay]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(Number(b.dataset.decay) === state.settings.decay));
+  });
+  $('#decayText').textContent = String(state.settings.decay);
+  $('#hourText').textContent = FW.pad(state.settings.resetHour) + ':00';
+}
+
+function renderAll() {
+  applyTexts();
+  renderDraw();
+  renderWords();
+  renderSettings();
+}
+
+/* ══════════════ 视图切换 ══════════════ */
+function showView(name) {
+  $$('.view').forEach((v) => { v.hidden = v.id !== 'view-' + name; });
+  $$('.nav button').forEach((b) => b.setAttribute('aria-selected', String(b.id === 'tab-' + name)));
+  if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  if (name === 'words') renderWords();
+  if (name === 'settings') renderSettings();
+  if (name === 'draw') renderDraw();
+}
+$$('.nav button').forEach((b) => b.addEventListener('click', () => showView(b.id.replace('tab-', ''))));
+
+/* ══════════════ 抽取 ══════════════ */
+function doDraw() {
+  if (rolling || !state.words.length) return;
+  const now = Date.now();
+  const k = Math.max(1, Math.min(state.settings.pickCount, state.words.length));
+  const picked = FW.pick(state, k, now);
+  if (!picked.length) return;
+
+  // 先落盘再播动画：点下去这一刻记录就已经保存，中途关页也不会丢
+  state.history.push({ at: now, words: picked.map((p) => ({ id: p.id, text: p.text })) });
+  save();
+
+  rolling = true;
+  const btn = $('#drawBtn');
+  const head = $('#headline');
+  btn.disabled = true;
+  btn.textContent = '抽取中';
+  document.body.classList.add('rolling');
+  head.dataset.state = 'loading';
+  head.textContent = '抽取中…';
+
+  setTimeout(() => {
+    lastPicked = picked;
+    document.body.classList.remove('rolling');
+    rolling = false;
+    renderHeadlineWords(picked);
+    renderDraw();
+    renderWords();
+    btn.disabled = false;
+  }, 320);
+}
+
+$('#drawBtn').addEventListener('click', doDraw);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { showView('draw'); return; }
+  if (e.target.closest('input, textarea, [contenteditable]')) return;
+  if (e.key === ' ' || e.key === 'Enter') {
+    if (!$('#view-draw').hidden) { e.preventDefault(); doDraw(); }
+  }
+});
+
+/* ══════════════ 词库操作 ══════════════ */
+function addWord(text) {
+  text = text.trim();
+  if (!text) return false;
+  if (text.length > 40) { toast('一个词最多 40 个字符'); return false; }
+  if (state.words.some((w) => w.text === text)) { toast('「' + text + '」已经在词库里了'); return false; }
+  state.words.push({ id: FW.uid(), text });
+  save(); renderAll();
+  return true;
+}
+$('#addForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = $('#newWord');
+  if (addWord(input.value)) { input.value = ''; input.focus(); }
+});
+$('#newWord').addEventListener('keydown', (e) => { if (e.key === 'Escape') e.target.blur(); });
+
+$('#wordList').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const row = btn.closest('.wordrow');
+  const id = row.dataset.id;
+  const word = state.words.find((w) => w.id === id);
+  if (!word) return;
+
+  if (btn.dataset.act === 'del') {
+    const n = state.history.reduce((s, h) => s + h.words.filter((x) => x.id === id).length, 0);
+    const msg = n ? `删除「${word.text}」？记录里 ${n} 条抽取会保留文字。` : `删除「${word.text}」？`;
+    if (!confirm(msg)) return;
+    state.words = state.words.filter((w) => w.id !== id);
+    state.settings.pickCount = Math.max(1, Math.min(state.settings.pickCount, state.words.length || 1));
+    save(); renderAll();
+    toast('已删除');
+    return;
+  }
+
+  if (btn.dataset.act === 'edit') {
+    const next = prompt('重命名这个词：', word.text);
+    if (next === null) return;
+    const text = next.trim();
+    if (!text) { toast('不能为空'); return; }
+    if (text.length > 40) { toast('一个词最多 40 个字符'); return; }
+    if (text === word.text) return;
+    if (state.words.some((w) => w.id !== id && w.text === text)) { toast('「' + text + '」已经在词库里了'); return; }
+    word.text = text;
+    save(); renderAll();
+    toast('已更新');
+  }
+});
+
+/* ══════════════ 记录 ══════════════ */
+$('#clearHistory').addEventListener('click', () => {
+  if (!state.history.length) return;
+  if (!confirm('清空全部抽取记录？词库不受影响，但今天的被抽次数会一起清零。')) return;
+  state.history = [];
+  save(); renderAll();
+  toast('记录已清空');
+});
+
+/* ══════════════ 设置 ══════════════ */
+function bindNumber(sel, key, min, max, after) {
+  const el = $(sel);
+  const commit = () => {
+    let v = Number(el.value);
+    if (!Number.isFinite(v)) { el.value = state.settings[key]; return; }
+    v = Math.min(max, Math.max(min, Math.round(v)));
+    el.value = v;
+    if (v !== state.settings[key]) {
+      state.settings[key] = v;
+      save();
+      if (after) after();
+      renderAll();
+    }
+  };
+  // 边输入边存：值合法就立即生效写盘；越界或空值留到失焦时再夹紧，避免打字时数字跳变
+  el.addEventListener('input', () => {
+    if (el.value === '') return;
+    const v = Number(el.value);
+    if (!Number.isFinite(v) || v < min || v > max) return;
+    const iv = Math.round(v);
+    if (iv === state.settings[key]) return;
+    state.settings[key] = iv;
+    if (key === 'resetHour') {
+      const hourText = $('#hourText');
+      if (hourText) hourText.textContent = FW.pad(iv) + ':00';
+      const nr = $('#nextReset');
+      if (nr) nr.textContent = FW.nextResetLabel(Date.now(), iv);
+    }
+    scheduleSave();
+  });
+  el.addEventListener('change', commit);
+  el.addEventListener('blur', commit);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { commit(); el.blur(); } });
+}
+bindNumber('#setCount', 'pickCount', 1, 50);
+bindNumber('#setHour', 'resetHour', 0, 23, () => { toast('刷新时间已改为 ' + FW.pad(state.settings.resetHour) + ':00'); });
+
+function bindText(sel, key, maxLen, emptyLabel) {
+  const el = $(sel);
+  const commit = () => {
+    const v = (el.value || '').trim().slice(0, maxLen);
+    if (!v) {
+      toast('不能为空，已恢复为「' + state.settings[key] + '」');
+      el.value = state.settings[key];
+      return;
+    }
+    el.value = v;
+    if (v === state.settings[key]) return;
+    state.settings[key] = v;
+    save(); renderAll();
+    toast('已更新');
+  };
+  // 边输入边生效并写盘（标题、词库名立即反映到界面）
+  el.addEventListener('input', () => {
+    const v = (el.value || '').trim().slice(0, maxLen);
+    if (!v) return;
+    state.settings[key] = v;
+    applyTexts();
+    scheduleSave();
+  });
+  el.addEventListener('change', commit);
+  el.addEventListener('blur', commit);
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { commit(); el.blur(); }
+  });
+}
+bindText('#setTitle', 'title', 30, FW.DEFAULT_SETTINGS.title);
+bindText('#setPoolName', 'poolName', 12, FW.DEFAULT_SETTINGS.poolName);
+
+$$('[data-decay]').forEach((b) => b.addEventListener('click', () => {
+  state.settings.decay = Number(b.dataset.decay);
+  save(); renderAll();
+  toast('衰减幅度：×' + state.settings.decay);
+}));
+
+/* ══════════════ 备份 / 清空 ══════════════ */
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const d = new Date();
+  a.href = url;
+  a.download = `随机抽取-备份-${FW.dayLabel(d)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('已导出备份');
+}
+$('#exportBtn').addEventListener('click', exportData);
+$('#exportBtn2').addEventListener('click', exportData);
+
+function triggerImport() { $('#importFile').click(); }
+$('#importBtn').addEventListener('click', triggerImport);
+$('#importBtn2').addEventListener('click', triggerImport);
+$('#importFile').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const next = FW.normalize(JSON.parse(text));
+    if (!next.words.length && !next.history.length) { toast('这个文件里没有可用的词'); return; }
+    if (!confirm(`导入 ${next.words.length} 个词、${next.history.length} 条记录，覆盖当前${state.settings.poolName}？`)) return;
+    state = next;
+    save(); renderAll();
+    toast('导入成功');
+  } catch (err) {
+    toast('导入失败：不是有效的备份文件');
+  }
+});
+
+$('#clearAll').addEventListener('click', () => {
+  if (!confirm('清空全部数据？词库、记录、设置都会删除，且无法恢复。确认吗？')) return;
+  state = FW.emptyState();
+  save(); renderAll();
+  showView('draw');
+  toast('已清空');
+});
+
+/* ══════════════ 启动 ══════════════ */
+const initial = (location.hash || '').replace('#', '');
+showView(['draw', 'words', 'settings'].includes(initial) ? initial : 'draw');
+renderAll();
+save({ silent: true }); // 首次打开时把种子词落盘，之后词库只由用户增删改
+$('#savedAt').textContent = '已保存 ' + FW.clockLabel(new Date()) + ' · 实时保存';
+
+/* 关闭 / 切后台 / 刷新前，把合并中的改动立即写盘，避免丢最后一次输入 */
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('pagehide', flushSave);
+  window.addEventListener('beforeunload', flushSave);
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushSave();
+  });
+}
+
+setInterval(() => {
+  if (!$('#view-draw').hidden) {
+    const now = Date.now();
+    const statEl = $('#todayStat');
+    if (statEl) statEl.textContent = `今天抽取 ${drawsInPeriod(state, now)} 次`;
+    const nr = $('#nextReset');
+    if (nr) nr.textContent = FW.nextResetLabel(now, state.settings.resetHour);
+  }
+}, 30000);
+</script>
+</body>
+</html>
