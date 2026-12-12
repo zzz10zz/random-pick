@@ -568,13 +568,24 @@
           </label>
         </div>
 
+        <div class="setrow" id="rowAutoRefresh">
+          <div>
+            <div class="set-label">自动刷新</div>
+            <div class="set-desc">按下面的周期和时刻自动恢复；关掉后只能手动刷新。</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setAutoRefresh" aria-label="自动刷新">
+            <span class="switch-track"></span>
+          </label>
+        </div>
+
         <div class="setrow" id="rowRefreshDays">
           <div>
             <div class="set-label">多久刷新一次</div>
-            <div class="set-desc">设置自动刷新的周期天数；0 表示不自动刷新。</div>
+            <div class="set-desc">自动刷新的周期天数。</div>
           </div>
           <div class="with-unit">
-            <input class="num" id="setRefreshDays" type="number" min="0" max="30000" step="1" inputmode="numeric" aria-label="刷新周期（天）"> 天
+            <input class="num" id="setRefreshDays" type="number" min="1" max="30000" step="1" inputmode="numeric" aria-label="刷新周期（天）"> 天
           </div>
         </div>
 
@@ -651,7 +662,7 @@
 const FW = (function () {
   const DAY = 86400000;
   const DEFAULT_SETTINGS = {
-    resetHour: 4, refreshDays: 1, decay: 0.5, pickCount: 1, threshold: 3,
+    resetHour: 4, refreshDays: 1, autoRefresh: true, decay: 0.5, pickCount: 1, threshold: 3,
     decayEnabled: true, noRepeat: false, fixedEqual: false,
     title: '', poolName: '词库', unitName: '词', questionMark: true,
   };
@@ -696,8 +707,13 @@ const FW = (function () {
     const prefix = span === 1 ? '' : `${span} 天周期 · `;
     return h > 0 ? `${prefix}${h} 小时 ${m} 分后刷新` : `${prefix}${m} 分钟后刷新`;
   }
+  function refreshSpan(settings) {
+    if (!settings || settings.autoRefresh === false) return 0;
+    const d = Number(settings.refreshDays);
+    return Number.isFinite(d) && d >= 1 ? Math.round(d) : 1;
+  }
   function countToday(state, now) {
-    const start = periodStart(now, state.settings.resetHour, state.settings.refreshDays);
+    const start = periodStart(now, state.settings.resetHour, refreshSpan(state.settings));
     const map = {};
     for (const h of state.history) {
       if (h.at < start) continue;
@@ -809,7 +825,13 @@ const FW = (function () {
     const hour = Number(st.resetHour);
     if (Number.isFinite(hour)) out.resetHour = Math.min(23, Math.max(0, Math.round(hour)));
     const days = Number(st.refreshDays);
-    if (Number.isFinite(days)) out.refreshDays = Math.min(30000, Math.max(0, Math.round(days)));
+    if (Number.isFinite(days)) {
+      const dd = Math.round(days);
+      if (dd <= 0) out.autoRefresh = false;
+      else out.refreshDays = Math.min(30000, dd);
+    }
+    if (typeof st.autoRefresh === 'boolean') out.autoRefresh = st.autoRefresh;
+    else if (st.autoRefresh === '0' || st.autoRefresh === 0 || st.autoRefresh === 'false') out.autoRefresh = false;
     if (typeof st.noRepeat === 'boolean') out.noRepeat = st.noRepeat;
     const decay = Number(st.decay);
     if (Number.isFinite(decay) && decay >= 0.05 && decay <= 0.95) out.decay = decay;
@@ -837,6 +859,7 @@ const FW = (function () {
     if (out.fixedEqual) {
       out.noRepeat = false;
       out.decayEnabled = false;
+      out.autoRefresh = false;
     }
     if (out.noRepeat) out.decayEnabled = false;
     return out;
@@ -869,7 +892,7 @@ const FW = (function () {
 
   return { DAY, DEFAULT_SETTINGS, THRESHOLD, uid, pad, dayLabel, clockLabel, fmtDateTime,
     dayStart, periodStart, nextReset, nextResetLabel, countToday, decayLevel, factorFor, weights, pick,
-    freshCount, newSet, emptyState, normalize };
+    freshCount, refreshSpan, newSet, emptyState, normalize };
 })();
 
 /* ══════════════ 状态存取 ══════════════ */
@@ -927,7 +950,7 @@ function syncDrawn() {
   const set = curSet();
   if (!Array.isArray(set.drawn)) set.drawn = [];
   if (state.settings.fixedEqual) { set.drawn = []; set.drawnPeriod = null; return; }
-  const start = FW.periodStart(Date.now(), state.settings.resetHour, state.settings.refreshDays);
+  const start = FW.periodStart(Date.now(), state.settings.resetHour, FW.refreshSpan(state.settings));
   if (set.drawnPeriod !== start) {
     set.drawn = [];
     set.drawnPeriod = start;
@@ -1071,7 +1094,7 @@ function renderDraw() {
   const drawsToday = drawsInDay(state, now);
   $('#poolStat').textContent = `${pool} ${n} 个${unit}`;
   $('#todayStat').textContent = `今天抽取 ${drawsToday} 次`;
-  $('#nextReset').textContent = FW.nextResetLabel(now, state.settings.resetHour, state.settings.refreshDays);
+  $('#nextReset').textContent = FW.nextResetLabel(now, state.settings.resetHour, FW.refreshSpan(state.settings));
 
   const noRepeat = state.settings.noRepeat === true;
   const repeatRow = $('#repeatRow');
@@ -1416,16 +1439,21 @@ function renderSettings() {
   const rowDecay = $('#rowDecayEnabled');
   if (rowDecay) rowDecay.classList.toggle('is-locked', fixed || noRepeat);
 
+  const auto = !fixed && s.autoRefresh !== false;
+  const autoToggle = $('#setAutoRefresh');
+  if (autoToggle) { autoToggle.checked = auto; autoToggle.disabled = fixed; }
+  const rowAuto = $('#rowAutoRefresh');
+  if (rowAuto) rowAuto.classList.toggle('is-locked', fixed);
+
   const rd = $('#setRefreshDays');
   if (rd) { rd.value = s.refreshDays; rd.disabled = fixed; }
+  const rowDays = $('#rowRefreshDays');
+  if (rowDays) rowDays.hidden = !auto;
+
   const hourInput = $('#setHour');
-  if (hourInput) hourInput.disabled = fixed;
+  if (hourInput) hourInput.disabled = fixed || !auto;
   const rowHour = $('#rowHour');
-  if (rowHour) {
-    // 不自动刷新（固定平均概率 / 周期为 0）时，刷新时刻没有意义，直接不显示
-    rowHour.hidden = fixed || s.refreshDays === 0;
-    rowHour.classList.toggle('is-locked', fixed);
-  }
+  if (rowHour) rowHour.hidden = !auto;
   const hourLabel = $('#hourLabel');
   const hourDesc = $('#hourDesc');
   if (hourLabel && hourDesc) {
@@ -1440,9 +1468,6 @@ function renderSettings() {
       hourDesc.textContent = '到点后重新开始计算。';
     }
   }
-  const rowDays = $('#rowRefreshDays');
-  if (rowDays) rowDays.classList.toggle('is-locked', fixed);
-
   ['#rowThreshold', '#rowDecay'].forEach((sel) => {
     const row = $(sel);
     if (row) row.hidden = !decayOn;
@@ -1708,7 +1733,7 @@ function bindNumber(sel, key, min, max, after) {
       const hourText = $('#hourText');
       if (hourText) hourText.textContent = FW.pad(state.settings.resetHour) + ':00';
       const nr = $('#nextReset');
-      if (nr) nr.textContent = FW.nextResetLabel(Date.now(), state.settings.resetHour, state.settings.refreshDays);
+      if (nr) nr.textContent = FW.nextResetLabel(Date.now(), state.settings.resetHour, FW.refreshSpan(state.settings));
     }
     if (key === 'threshold') {
       $$('.th').forEach((el) => { el.textContent = String(iv); });
@@ -1837,7 +1862,7 @@ if (decayToggle) {
   });
 }
 
-bindNumber('#setRefreshDays', 'refreshDays', 0, 30000);
+bindNumber('#setRefreshDays', 'refreshDays', 1, 30000);
 
 const noRepeatToggle = $('#setNoRepeat');
 if (noRepeatToggle) {
@@ -1863,10 +1888,27 @@ if (fixedToggle) {
     if (state.settings.fixedEqual) {
       state.settings.noRepeat = false;
       state.settings.decayEnabled = false;
+      state.settings.autoRefresh = false;
     }
     syncDrawn();
     save(); renderAll();
-    toast(state.settings.fixedEqual ? '已开启固定平均概率，其他概率设置已关闭' : '已关闭固定平均概率，可以自由设置');
+    toast(state.settings.fixedEqual ? '已开启固定平均概率，其他设置已关闭' : '已关闭固定平均概率，可以自由设置');
+  });
+}
+
+const autoRefreshToggle = $('#setAutoRefresh');
+if (autoRefreshToggle) {
+  autoRefreshToggle.addEventListener('change', () => {
+    if (state.settings.fixedEqual) {
+      autoRefreshToggle.checked = false;
+      save(); renderAll();
+      toast('固定平均概率开启时不能自动刷新');
+      return;
+    }
+    state.settings.autoRefresh = !!autoRefreshToggle.checked;
+    syncDrawn();
+    save(); renderAll();
+    toast(state.settings.autoRefresh ? '已开启自动刷新' : '已关闭自动刷新，只能手动刷新');
   });
 }
 
@@ -1875,7 +1917,7 @@ if (resetDrawnBtn) {
   resetDrawnBtn.addEventListener('click', () => {
     const set = curSet();
     set.drawn = [];
-    set.drawnPeriod = FW.periodStart(Date.now(), state.settings.resetHour, state.settings.refreshDays);
+    set.drawnPeriod = FW.periodStart(Date.now(), state.settings.resetHour, FW.refreshSpan(state.settings));
     save(); renderAll();
     toast('已刷新：全部恢复可抽');
   });
@@ -1984,11 +2026,12 @@ setInterval(() => {
     const statEl = $('#todayStat');
     if (statEl) statEl.textContent = `今天抽取 ${drawsInDay(state, now)} 次`;
     const nr = $('#nextReset');
-    if (nr) nr.textContent = FW.nextResetLabel(now, state.settings.resetHour, state.settings.refreshDays);
+    if (nr) nr.textContent = FW.nextResetLabel(now, state.settings.resetHour, FW.refreshSpan(state.settings));
   }
 }, 30000);
 </script>
 </body>
 </html>
+
 
 
