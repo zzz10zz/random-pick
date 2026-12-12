@@ -48,14 +48,7 @@
   .nav button[aria-selected="true"]{ background:var(--surface); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.06); }
 
   /* ── 抽取区 ── */
-  .hero{ margin-bottom:26px; }
-  .eyebrow{
-    display:flex; align-items:center; gap:9px;
-    font-family:var(--font); font-size:10.5px; font-weight:600;
-    letter-spacing:.34em; text-indent:.34em; color:var(--ink3);
-    text-transform:uppercase; margin:0 0 12px;
-  }
-  .eyebrow::after{ content:""; flex:0 0 26px; height:1px; background:var(--line2); }
+  .hero{ margin-bottom:24px; }
   .question{
     font-family:"Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
     font-size:clamp(30px, 7.6vw, 34px);
@@ -83,6 +76,7 @@
   }
   .question em{ font-style:normal; letter-spacing:.16em; }
   .question .qmark{ font-family:Georgia, serif; letter-spacing:0; opacity:.55; }
+  .question .qmark[hidden]{ display:none; }
 
   /* ── 抽取结果：独立编号列表，和标题拉开层级 ── */
   .result{ margin:0 0 28px; min-height:1.2em; }
@@ -223,6 +217,23 @@
   .seg{ display:flex; gap:2px; background:var(--soft); padding:3px; border-radius:8px; flex:none; }
   .seg button{ padding:5px 11px; border-radius:6px; font-size:13px; color:var(--ink3); }
   .seg button[aria-pressed="true"]{ background:var(--surface); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.05); }
+
+  .switch{ position:relative; display:inline-block; width:44px; height:26px; flex:none; cursor:pointer; }
+  .switch input{ position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+  .switch-track{
+    position:absolute; inset:0; border-radius:999px;
+    background:var(--soft2); border:1px solid var(--line2);
+    transition:background .16s ease, border-color .16s ease;
+  }
+  .switch-track::after{
+    content:""; position:absolute; top:3px; left:3px;
+    width:18px; height:18px; border-radius:50%;
+    background:var(--ink3);
+    transition:transform .18s cubic-bezier(.2,.8,.2,1), background .16s ease;
+  }
+  .switch input:checked + .switch-track{ background:var(--ink); border-color:var(--ink); }
+  .switch input:checked + .switch-track::after{ transform:translateX(18px); background:var(--bg); }
+  .switch input:focus-visible + .switch-track{ outline:2px solid var(--ink); outline-offset:2px; }
   .note{ font-size:12px; color:var(--ink3); line-height:1.75; margin:14px 0 0; }
   .note code{ font-family:var(--mono); font-size:11.5px; background:var(--soft); padding:1px 5px; border-radius:4px; }
 
@@ -266,8 +277,7 @@
   <!-- ══ 抽取 ══ -->
   <main class="view" id="view-draw" role="tabpanel" aria-labelledby="tab-draw">
     <div class="hero">
-      <p class="eyebrow">随机设定</p>
-      <h1 class="question"><span id="questionText">今天要写什么设定呢</span><span class="qmark">？</span></h1>
+      <h1 class="question"><span id="questionText">今天想做点什么</span><span class="qmark" id="qmark">？</span></h1>
     </div>
     <div class="result" id="headline" data-state="idle" aria-live="polite">
       <p class="result-idle">尚未抽取</p>
@@ -323,15 +333,26 @@
         <div class="setrow">
           <div>
             <div class="set-label">标题文字</div>
-            <div class="set-desc">抽取页最上方那句话，问号会自动补在末尾。</div>
+            <div class="set-desc">抽取页最上方那句话，想写什么就写什么。</div>
           </div>
-          <input class="text-input" id="setTitle" maxlength="30" placeholder="今天要写什么设定呢？" aria-label="标题文字">
+          <input class="text-input" id="setTitle" maxlength="30" placeholder="今天想做点什么" aria-label="标题文字">
+        </div>
+
+        <div class="setrow">
+          <div>
+            <div class="set-label">标题末尾自动加问号</div>
+            <div class="set-desc">关掉后原样显示。也可以自己在标题里写好标点。</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setQmark" aria-label="标题末尾自动加问号">
+            <span class="switch-track"></span>
+          </label>
         </div>
 
         <div class="setrow">
           <div>
             <div class="set-label">词库的名字</div>
-            <div class="set-desc">显示在顶部标签和统计里，比如「灵感库」「点子」。</div>
+            <div class="set-desc">显示在顶部标签和统计里，比如「灵感库」「选项」。</div>
           </div>
           <input class="text-input" id="setPoolName" maxlength="12" placeholder="词库" aria-label="词库名称">
         </div>
@@ -405,7 +426,7 @@ const FW = (function () {
   const DAY = 86400000;
   const DEFAULT_SETTINGS = {
     resetHour: 4, decay: 0.5, pickCount: 1,
-    title: '今天要写什么设定呢', poolName: '词库',
+    title: '今天想做点什么', poolName: '词库', questionMark: true,
   };
   const THRESHOLD = 3;
 
@@ -497,6 +518,8 @@ const FW = (function () {
       const p = st.poolName.trim().slice(0, 12);
       if (p) s.settings.poolName = p;
     }
+    if (typeof st.questionMark === 'boolean') s.settings.questionMark = st.questionMark;
+    else if (st.questionMark === '0' || st.questionMark === 0 || st.questionMark === 'false') s.settings.questionMark = false;
     if (Array.isArray(raw.history)) {
       for (const h of raw.history) {
         if (!h || !Number.isFinite(h.at) || !Array.isArray(h.words) || !h.words.length) continue;
@@ -597,6 +620,8 @@ function applyTexts() {
   const pool = state.settings.poolName || FW.DEFAULT_SETTINGS.poolName;
   const q = $('#questionText');
   if (q) q.textContent = title;
+  const mark = $('#qmark');
+  if (mark) mark.hidden = state.settings.questionMark === false;
   const tab = $('#poolTabLabel');
   if (tab) tab.textContent = pool;
   document.title = title;
@@ -759,6 +784,8 @@ function renderSettings() {
   $('#setHour').value = state.settings.resetHour;
   $('#setTitle').value = state.settings.title || FW.DEFAULT_SETTINGS.title;
   $('#setPoolName').value = state.settings.poolName || FW.DEFAULT_SETTINGS.poolName;
+  const qm = $('#setQmark');
+  if (qm) qm.checked = state.settings.questionMark !== false;
   $$('[data-decay]').forEach((b) => {
     b.setAttribute('aria-pressed', String(Number(b.dataset.decay) === state.settings.decay));
   });
@@ -953,6 +980,15 @@ function bindText(sel, key, maxLen, emptyLabel) {
 }
 bindText('#setTitle', 'title', 30, FW.DEFAULT_SETTINGS.title);
 bindText('#setPoolName', 'poolName', 12, FW.DEFAULT_SETTINGS.poolName);
+
+const qmarkToggle = $('#setQmark');
+if (qmarkToggle) {
+  qmarkToggle.addEventListener('change', () => {
+    state.settings.questionMark = !!qmarkToggle.checked;
+    save(); applyTexts(); renderSettings();
+    toast(state.settings.questionMark ? '标题末尾自动加问号' : '已去掉问号');
+  });
+}
 
 $$('[data-decay]').forEach((b) => b.addEventListener('click', () => {
   state.settings.decay = Number(b.dataset.decay);
