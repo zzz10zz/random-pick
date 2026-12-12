@@ -201,8 +201,27 @@
   .pager-info{ font-size:12px; color:var(--ink3); font-variant-numeric:tabular-nums; font-family:var(--mono); letter-spacing:.04em; }
 
   .chip{ font-size:11px; color:var(--ink3); border:1px solid var(--line); border-radius:999px; padding:1px 7px; font-variant-numeric:tabular-nums; }
+  .chip-btn{ cursor:pointer; background:transparent; }
+  .chip-btn:hover{ color:var(--ink); border-color:var(--ink2); }
   .linkbtn{ font-size:12.5px; color:var(--ink3); text-decoration:underline; text-underline-offset:2px; text-decoration-color:var(--line2); }
   .linkbtn:hover{ color:var(--ink); }
+
+  .setbar{
+    display:flex; gap:6px; overflow-x:auto; padding:0 0 16px; scrollbar-width:none;
+  }
+  .setbar::-webkit-scrollbar{ display:none; }
+  .set-chip{
+    flex:none; display:inline-flex; align-items:center; gap:7px;
+    padding:6px 12px; border:1px solid var(--line); border-radius:999px;
+    background:var(--surface); color:var(--ink2); font-size:13px; white-space:nowrap;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  .set-chip i{ font-style:normal; font-size:11px; color:var(--ink3); font-variant-numeric:tabular-nums; }
+  .set-chip[aria-pressed="true"]{ background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .set-chip[aria-pressed="true"] i{ color:var(--bg); opacity:.6; }
+  .set-add{ border-style:dashed; color:var(--ink3); }
+  .set-add:hover{ border-color:var(--ink); color:var(--ink); }
+  .modal-input{ width:100%; margin:0 0 16px; }
 
   /* ── 词库 ── */
   .toolbar{ display:flex; gap:8px; margin-bottom:20px; align-items:stretch; }
@@ -374,6 +393,8 @@
     </nav>
   </header>
 
+  <div class="setbar" id="setBar" aria-label="切换套"></div>
+
   <!-- ══ 抽取 ══ -->
   <main class="view" id="view-draw" role="tabpanel" aria-labelledby="tab-draw">
     <div class="hero">
@@ -396,6 +417,11 @@
     <div class="meta">
       <div><span class="stat" id="todayStat">今天抽取 0 次</span><span class="dot">·</span><span id="nextReset">--</span></div>
       <div class="stat" id="poolStat">词库 0 个词</div>
+    </div>
+
+    <div class="row" id="repeatRow" hidden style="margin-top:10px; font-size:12.5px; color:var(--ink3);">
+      <span class="grow" id="freshStat"></span>
+      <button class="linkbtn" id="resetDrawn" type="button">刷新可抽状态</button>
     </div>
 
     <section class="block">
@@ -435,6 +461,33 @@
   <!-- ══ 设置 ══ -->
   <main class="view" id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
     <section class="block" style="margin-top:0">
+      <div class="block-head"><h3>当前这套</h3></div>
+      <div class="card">
+        <div class="setrow">
+          <div>
+            <div class="set-label">这一套的名字</div>
+            <div class="set-desc">显示在抽取页上方的切换条里，比如「看什么小说」「今天做什么」。</div>
+          </div>
+          <input class="text-input" id="setSetName" maxlength="20" placeholder="比如：看什么小说" aria-label="这一套的名字">
+        </div>
+        <div class="setrow">
+          <div>
+            <div class="set-label">新建一套</div>
+            <div class="set-desc">每套有自己独立的词库、抽取记录和规则。</div>
+          </div>
+          <button class="btn-sm ghost" id="addSetBtn" type="button">新建</button>
+        </div>
+        <div class="setrow">
+          <div>
+            <div class="set-label">删除这一套</div>
+            <div class="set-desc">会连同它的词库和抽取记录一起删除，无法恢复。</div>
+          </div>
+          <button class="btn-sm ghost danger" id="deleteSetBtn" type="button">删除</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
       <div class="block-head"><h3>文字</h3></div>
       <div class="card">
         <div class="setrow">
@@ -498,6 +551,27 @@
           </label>
         </div>
 
+        <div class="setrow" id="rowNoRepeat">
+          <div>
+            <div class="set-label">抽过的下次不再抽</div>
+            <div class="set-desc">开启后不看概率，抽过就从池子里拿掉；点「刷新可抽状态」恢复全部。</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setNoRepeat" aria-label="抽过的下次不再抽">
+            <span class="switch-track"></span>
+          </label>
+        </div>
+
+        <div class="setrow" id="rowRefreshDays">
+          <div>
+            <div class="set-label">多久刷新一次</div>
+            <div class="set-desc">按天设置周期，配合下面的刷新时刻。填 0 表示永久不刷新。</div>
+          </div>
+          <div class="with-unit">
+            <input class="num" id="setRefreshDays" type="number" min="0" max="30" step="1" inputmode="numeric" aria-label="刷新周期（天）"> 天
+          </div>
+        </div>
+
         <div class="setrow" id="rowHour">
           <div>
             <div class="set-label" id="hourLabel">每天几点刷新概率</div>
@@ -558,6 +632,7 @@
 <div class="modal" id="modal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalMsg">
     <p class="modal-msg" id="modalMsg"></p>
+    <input class="input modal-input" id="modalInput" maxlength="20" hidden>
     <div class="modal-actions">
       <button class="btn-sm ghost" id="modalCancel" type="button">取消</button>
       <button class="btn-sm" id="modalOk" type="button">确定</button>
@@ -587,25 +662,35 @@ const FW = (function () {
     d.setHours(0, 0, 0, 0);
     return d.getTime();
   }
-  function periodStart(now, resetHour) {
+  function periodStart(now, resetHour, days) {
+    const span = Number.isFinite(days) ? Math.round(days) : 1;
+    if (span <= 0) return -Infinity;
     const d = new Date(now);
     d.setHours(resetHour, 0, 0, 0);
     if (d.getTime() > now) d.setTime(d.getTime() - DAY);
+    if (span === 1) return d.getTime();
+    const epoch = new Date(1970, 0, 1, resetHour, 0, 0, 0).getTime();
+    const k = Math.floor((d.getTime() - epoch) / (span * DAY));
+    return epoch + k * span * DAY;
+  }
+  function nextReset(now, resetHour, days) {
+    const span = Number.isFinite(days) ? Math.round(days) : 1;
+    if (span <= 0) return Infinity;
+    const d = new Date(periodStart(now, resetHour, span));
+    d.setDate(d.getDate() + span);
     return d.getTime();
   }
-  function nextReset(now, resetHour) {
-    const d = new Date(periodStart(now, resetHour));
-    d.setDate(d.getDate() + 1);
-    return d.getTime();
-  }
-  function nextResetLabel(now, resetHour) {
-    const ms = nextReset(now, resetHour) - now;
+  function nextResetLabel(now, resetHour, days) {
+    const span = Number.isFinite(days) ? Math.round(days) : 1;
+    if (span <= 0) return '永久不刷新';
+    const ms = nextReset(now, resetHour, span) - now;
     const h = Math.floor(ms / 3600000);
     const m = Math.floor((ms % 3600000) / 60000);
-    return h > 0 ? `${h} 小时 ${m} 分后刷新` : `${m} 分钟后刷新`;
+    const prefix = span === 1 ? '' : `${span} 天周期 · `;
+    return h > 0 ? `${prefix}${h} 小时 ${m} 分后刷新` : `${prefix}${m} 分钟后刷新`;
   }
   function countToday(state, now) {
-    const start = periodStart(now, state.settings.resetHour);
+    const start = periodStart(now, state.settings.resetHour, state.settings.refreshDays);
     const map = {};
     for (const h of state.history) {
       if (h.at < start) continue;
@@ -632,10 +717,25 @@ const FW = (function () {
   }
   function pick(state, k, now, rng) {
     const rand = rng || Math.random;
+    const want = Math.min(Math.max(1, Math.floor(k)), state.words.length);
+
+    if (state.settings.noRepeat === true) {
+      const drawn = new Set(Array.isArray(state.drawn) ? state.drawn : []);
+      const pool = state.words.filter((w) => !drawn.has(w.id));
+      const out = [];
+      const n = Math.min(want, pool.length);
+      for (let i = 0; i < n; i++) {
+        const idx = Math.floor(rand() * pool.length);
+        out.push({ id: pool[idx].id, text: pool[idx].text });
+        pool.splice(idx, 1);
+      }
+      return out;
+    }
+
     const pool = weights(state, now).filter((x) => x.weight > 0)
       .map((x) => ({ id: x.word.id, text: x.word.text, weight: x.weight }));
     const out = [];
-    const n = Math.min(Math.max(1, Math.floor(k)), pool.length);
+    const n = Math.min(want, pool.length);
     for (let i = 0; i < n; i++) {
       const total = pool.reduce((s, x) => s + x.weight, 0);
       let r = rand() * total, idx = pool.length - 1;
@@ -645,66 +745,113 @@ const FW = (function () {
     }
     return out;
   }
-  function emptyState() {
-    return { version: 1, words: [], history: [], settings: { ...DEFAULT_SETTINGS } };
+  function freshCount(state) {
+    const drawn = new Set(Array.isArray(state.drawn) ? state.drawn : []);
+    return state.words.filter((w) => !drawn.has(w.id)).length;
   }
-  function normalize(raw) {
-    const s = emptyState();
-    if (!raw || typeof raw !== 'object') return s;
+  function newSet(name) {
+    return {
+      id: uid(),
+      name: (String(name || '').trim().slice(0, 20)) || '新的一套',
+      poolName: '词库',
+      words: [],
+      history: [],
+      drawn: [],
+      settings: { ...DEFAULT_SETTINGS },
+    };
+  }
+  function emptyState() {
+    const s = newSet('默认');
+    return { version: 2, activeSetId: s.id, sets: [s] };
+  }
+  function normalizeWords(rawWords) {
+    const out = [];
     const seen = new Set();
-    if (Array.isArray(raw.words)) {
-      for (const w of raw.words) {
+    if (Array.isArray(rawWords)) {
+      for (const w of rawWords) {
         const text = w && typeof w.text === 'string' ? w.text.trim() : '';
         if (!text || text.length > 40 || seen.has(text)) continue;
         seen.add(text);
         const entry = { id: w.id ? String(w.id) : uid(), text };
         const detail = w.detail && typeof w.detail === 'string' ? w.detail.trim().slice(0, 200) : '';
         if (detail) entry.detail = detail;
-        s.words.push(entry);
+        out.push(entry);
       }
     }
-    const st = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
-    const hour = Number(st.resetHour);
-    if (Number.isFinite(hour)) s.settings.resetHour = Math.min(23, Math.max(0, Math.round(hour)));
-    const decay = Number(st.decay);
-    if (Number.isFinite(decay) && decay >= 0.05 && decay <= 0.95) s.settings.decay = decay;
-    const pc = Number(st.pickCount);
-    if (Number.isFinite(pc) && pc >= 1 && pc <= 50) s.settings.pickCount = Math.round(pc);
-    const th = Number(st.threshold);
-    if (Number.isFinite(th) && th >= 1 && th <= 10) s.settings.threshold = Math.round(th);
-    if (typeof st.title === 'string') s.settings.title = st.title.trim().slice(0, 30);
-    // 旧版默认标题迁移：没自定义过的人回到「无标题」，由用户自己决定写什么
-    if (s.settings.title === '今天要写什么设定呢' || s.settings.title === '今天想做点什么') {
-      s.settings.title = '';
-    }
-    if (typeof st.poolName === 'string') {
-      const p = st.poolName.trim().slice(0, 12);
-      if (p) s.settings.poolName = p;
-    }
-    if (typeof st.unitName === 'string') {
-      const u = st.unitName.trim().slice(0, 8);
-      if (u) s.settings.unitName = u;
-    }
-    if (typeof st.questionMark === 'boolean') s.settings.questionMark = st.questionMark;
-    else if (st.questionMark === '0' || st.questionMark === 0 || st.questionMark === 'false') s.settings.questionMark = false;
-    if (typeof st.decayEnabled === 'boolean') s.settings.decayEnabled = st.decayEnabled;
-    else if (st.decayEnabled === '0' || st.decayEnabled === 0 || st.decayEnabled === 'false') s.settings.decayEnabled = false;
-    if (Array.isArray(raw.history)) {
-      for (const h of raw.history) {
+    return out;
+  }
+  function normalizeHistory(rawHistory) {
+    const out = [];
+    if (Array.isArray(rawHistory)) {
+      for (const h of rawHistory) {
         if (!h || !Number.isFinite(h.at) || !Array.isArray(h.words) || !h.words.length) continue;
         const words = h.words.filter((x) => x && typeof x.text === 'string')
           .map((x) => ({ id: x.id ? String(x.id) : '', text: x.text }));
         if (!words.length) continue;
-        s.history.push({ at: h.at, words });
+        out.push({ at: h.at, words });
       }
-      s.history.sort((a, b) => a.at - b.at);
+      out.sort((a, b) => a.at - b.at);
     }
+    return out;
+  }
+  function normalizeSettings(rawSettings) {
+    const out = { ...DEFAULT_SETTINGS };
+    const st = rawSettings && typeof rawSettings === 'object' ? rawSettings : {};
+    const hour = Number(st.resetHour);
+    if (Number.isFinite(hour)) out.resetHour = Math.min(23, Math.max(0, Math.round(hour)));
+    const days = Number(st.refreshDays);
+    if (Number.isFinite(days)) out.refreshDays = Math.min(30, Math.max(0, Math.round(days)));
+    if (typeof st.noRepeat === 'boolean') out.noRepeat = st.noRepeat;
+    const decay = Number(st.decay);
+    if (Number.isFinite(decay) && decay >= 0.05 && decay <= 0.95) out.decay = decay;
+    const pc = Number(st.pickCount);
+    if (Number.isFinite(pc) && pc >= 1 && pc <= 50) out.pickCount = Math.round(pc);
+    const th = Number(st.threshold);
+    if (Number.isFinite(th) && th >= 1 && th <= 10) out.threshold = Math.round(th);
+    if (typeof st.title === 'string') out.title = st.title.trim().slice(0, 30);
+    if (out.title === '今天要写什么设定呢' || out.title === '今天想做点什么') out.title = '';
+    if (typeof st.poolName === 'string') {
+      const p = st.poolName.trim().slice(0, 12);
+      if (p) out.poolName = p;
+    }
+    if (typeof st.unitName === 'string') {
+      const u = st.unitName.trim().replace(/^个/, '').slice(0, 8);
+      if (u) out.unitName = u;
+    }
+    if (typeof st.questionMark === 'boolean') out.questionMark = st.questionMark;
+    else if (st.questionMark === '0' || st.questionMark === 0 || st.questionMark === 'false') out.questionMark = false;
+    if (typeof st.decayEnabled === 'boolean') out.decayEnabled = st.decayEnabled;
+    else if (st.decayEnabled === '0' || st.decayEnabled === 0 || st.decayEnabled === 'false') out.decayEnabled = false;
+    return out;
+  }
+  function normalizeSet(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const s = newSet(typeof raw.name === 'string' ? raw.name : '');
+    s.id = raw.id ? String(raw.id) : s.id;
+    s.words = normalizeWords(raw.words);
+    s.history = normalizeHistory(raw.history);
+    s.settings = normalizeSettings(raw.settings);
+    s.poolName = s.settings.poolName || '词库';
+    s.drawn = Array.isArray(raw.drawn) ? raw.drawn.map(String).filter((x) => x) : [];
     return s;
+  }
+  function normalize(raw) {
+    if (!raw || typeof raw !== 'object') return emptyState();
+    if (Array.isArray(raw.sets)) {
+      const sets = raw.sets.map(normalizeSet).filter(Boolean);
+      if (!sets.length) return emptyState();
+      let active = raw.activeSetId ? String(raw.activeSetId) : '';
+      if (!sets.some((s) => s.id === active)) active = sets[0].id;
+      return { version: 2, activeSetId: active, sets };
+    }
+    // v1 单套迁移
+    const s = normalizeSet({ id: raw.id, name: '默认', words: raw.words, history: raw.history, settings: raw.settings });
+    return { version: 2, activeSetId: s.id, sets: [s] };
   }
 
   return { DAY, DEFAULT_SETTINGS, THRESHOLD, uid, pad, dayLabel, clockLabel, fmtDateTime,
     dayStart, periodStart, nextReset, nextResetLabel, countToday, decayLevel, factorFor, weights, pick,
-    emptyState, normalize };
+    freshCount, newSet, emptyState, normalize };
 })();
 
 /* ══════════════ 状态存取 ══════════════ */
@@ -726,6 +873,36 @@ let rolling = false;
 let histView = { key: null, page: 0 };
 const HIST_PAGE_SIZE = 5;
 
+/* ── 多套：state.sets + activeSetId，words/history/settings 代理到当前套 ── */
+function curSet() {
+  let s = state.sets.find((x) => x.id === state.activeSetId);
+  if (!s) { s = state.sets[0]; state.activeSetId = s.id; }
+  return s;
+}
+function linkActiveSet() {
+  ['words', 'history', 'settings', 'drawn'].forEach((k) => {
+    Object.defineProperty(state, k, {
+      configurable: true,
+      enumerable: false,
+      get() { return curSet()[k]; },
+      set(v) { curSet()[k] = v; },
+    });
+  });
+}
+linkActiveSet();
+
+function switchSet(id) {
+  if (!state.sets.some((s) => s.id === id)) return;
+  state.activeSetId = id;
+  lastPicked = [];
+  histView = { key: null, page: 0 };
+  wordsView = { page: 0, query: '', editingId: null };
+  const q = $('#wordSearch');
+  if (q) q.value = '';
+  save();
+  renderAll();
+}
+
 /* ══════════════ DOM 小工具 ══════════════ */
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -745,6 +922,8 @@ let confirmCb = null;
 function askConfirm(msg, onOk) {
   const modal = $('#modal');
   const msgEl = $('#modalMsg');
+  const input = $('#modalInput');
+  if (input) input.hidden = true;
   if (!modal || !msgEl) { if (onOk) onOk(); return; }
   msgEl.textContent = msg;
   confirmCb = onOk || null;
@@ -752,15 +931,27 @@ function askConfirm(msg, onOk) {
   const ok = $('#modalOk');
   if (ok) { try { ok.focus(); } catch (e) {} }
 }
+function askInput(msg, value, onOk) {
+  askConfirm(msg, onOk);
+  const input = $('#modalInput');
+  if (!input) return;
+  input.hidden = false;
+  input.value = value || '';
+  setTimeout(() => { try { input.focus(); input.select(); } catch (e) {} }, 40);
+}
 function closeConfirm() {
   const modal = $('#modal');
   if (modal) modal.hidden = true;
+  const input = $('#modalInput');
+  if (input) input.hidden = true;
   confirmCb = null;
 }
 $('#modalOk').addEventListener('click', () => {
   const cb = confirmCb;
+  const input = $('#modalInput');
+  const val = input && !input.hidden ? input.value : undefined;
   closeConfirm();
-  if (cb) cb();
+  if (cb) cb(val);
 });
 $('#modalCancel').addEventListener('click', closeConfirm);
 $('#modal').addEventListener('click', (e) => {
@@ -848,7 +1039,16 @@ function renderDraw() {
   const drawsToday = drawsInDay(state, now);
   $('#poolStat').textContent = `${pool} ${n} 个${unit}`;
   $('#todayStat').textContent = `今天抽取 ${drawsToday} 次`;
-  $('#nextReset').textContent = FW.nextResetLabel(now, state.settings.resetHour);
+  $('#nextReset').textContent = FW.nextResetLabel(now, state.settings.resetHour, state.settings.refreshDays);
+
+  const noRepeat = state.settings.noRepeat === true;
+  const repeatRow = $('#repeatRow');
+  const fresh = noRepeat ? FW.freshCount(state) : n;
+  if (repeatRow) repeatRow.hidden = !noRepeat;
+  if (noRepeat) {
+    const freshStat = $('#freshStat');
+    if (freshStat) freshStat.textContent = fresh > 0 ? `还可抽 ${fresh} 个${unit}` : `全部抽过了`;
+  }
 
   if (!n) {
     renderIdle(`还没有${unit}。先去${pool}添加几个，回来就能抽了`);
@@ -859,6 +1059,17 @@ function renderDraw() {
     renderHistory();
     return;
   }
+
+  if (noRepeat && fresh === 0) {
+    renderIdle('都抽过了。点上面的「刷新可抽状态」重新开始');
+    btn.disabled = true;
+    btn.dataset.mode = 'draw';
+    btn.textContent = '都抽过了';
+    $('#clearHistory').hidden = state.history.length === 0;
+    renderHistory();
+    return;
+  }
+
   btn.disabled = false;
   btn.dataset.mode = 'draw';
   btn.innerHTML = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-7.5 7.5"/><path d="M3 21l7.5-7.5"/><path d="M15 12.5 21 21h-5"/><path d="M9 11.5 3 3h5"/></svg>抽取`;
@@ -1095,6 +1306,7 @@ function renderWords() {
     }
     const pct = (prob * 100).toFixed(prob >= 0.1 ? 0 : 1);
     const down = count >= (state.settings.threshold || FW.THRESHOLD);
+    const drawn = state.settings.noRepeat === true && Array.isArray(state.drawn) && state.drawn.indexOf(word.id) !== -1;
     return `<div class="wordrow" data-id="${esc(word.id)}">
       <div class="word-main">
         <div class="word-text">${esc(word.text)}</div>
@@ -1103,6 +1315,7 @@ function renderWords() {
           <span class="bar"><i style="width:${Math.max(2, (prob / maxP) * 100).toFixed(1)}%"></i></span>
           <span class="pct">${pct}%</span>
           ${down ? `<span class="chip">今天已抽 ${count} 次</span>` : ''}
+          ${drawn ? `<button type="button" class="chip chip-btn" data-act="restore" title="点一下恢复可抽">已抽 · 恢复</button>` : ''}
         </div>
       </div>
       <div class="word-actions">
@@ -1143,6 +1356,8 @@ function renderWords() {
 function renderSettings() {
   const s = state.settings;
   const decayOn = s.decayEnabled !== false;
+  const setName = $('#setSetName');
+  if (setName) setName.value = curSet().name;
   $('#setCount').value = s.pickCount;
   $('#setHour').value = s.resetHour;
   $('#setThreshold').value = s.threshold || FW.DEFAULT_SETTINGS.threshold;
@@ -1153,11 +1368,16 @@ function renderSettings() {
   if (qm) qm.checked = s.questionMark !== false;
   const de = $('#setDecayEnabled');
   if (de) de.checked = decayOn;
+  const rd = $('#setRefreshDays');
+  if (rd) rd.value = s.refreshDays;
+  const nrToggle = $('#setNoRepeat');
+  if (nrToggle) nrToggle.checked = s.noRepeat === true;
+  const rowHour = $('#rowHour');
+  if (rowHour) rowHour.hidden = s.refreshDays === 0;
   ['#rowThreshold', '#rowDecay'].forEach((sel) => {
     const row = $(sel);
     if (row) row.hidden = !decayOn;
   });
-  $('#rowHour').hidden = false;
   $$('[data-decay]').forEach((b) => {
     b.setAttribute('aria-pressed', String(Number(b.dataset.decay) === s.decay));
   });
@@ -1172,7 +1392,17 @@ function renderSettings() {
   }
 }
 
+function renderSets() {
+  const bar = $('#setBar');
+  if (!bar) return;
+  bar.innerHTML = state.sets.map((s) => {
+    const active = s.id === state.activeSetId;
+    return `<button type="button" class="set-chip" data-setid="${esc(s.id)}" aria-pressed="${active}">${esc(s.name)}<i>${s.words.length}</i></button>`;
+  }).join('') + '<button type="button" class="set-chip set-add" data-setadd="1" title="新建一套">＋</button>';
+}
+
 function renderAll() {
+  renderSets();
   applyTexts();
   renderDraw();
   renderWords();
@@ -1203,7 +1433,17 @@ function doDraw() {
   const now = Date.now();
   const k = Math.max(1, Math.min(state.settings.pickCount, state.words.length));
   const picked = FW.pick(state, k, now);
-  if (!picked.length) return;
+  if (!picked.length) {
+    toast(state.settings.noRepeat ? '都抽过了，点「刷新可抽状态」重新开始' : '没有可抽的内容');
+    return;
+  }
+
+  // 「抽过不再抽」：把抽到的记下来
+  if (state.settings.noRepeat) {
+    const set = curSet();
+    if (!Array.isArray(set.drawn)) set.drawn = [];
+    picked.forEach((p) => { if (set.drawn.indexOf(p.id) === -1) set.drawn.push(p.id); });
+  }
 
   // 先落盘再播动画：点下去这一刻记录就已经保存，中途关页也不会丢
   state.history.push({ at: now, words: picked.map((p) => ({ id: p.id, text: p.text })) });
@@ -1226,7 +1466,6 @@ function doDraw() {
     renderHeadlineWords(picked);
     renderDraw();
     renderWords();
-    btn.disabled = false;
   }, 320);
 }
 
@@ -1327,6 +1566,13 @@ $('#wordList').addEventListener('click', (e) => {
     toast('已更新');
     return;
   }
+  if (act === 'restore') {
+    const set = curSet();
+    if (Array.isArray(set.drawn)) set.drawn = set.drawn.filter((x) => x !== id);
+    save(); renderAll();
+    toast(`「${word.text}」已恢复可抽`);
+    return;
+  }
   if (act === 'del') {
     const n = state.history.reduce((s, h) => s + h.words.filter((x) => x.id === id).length, 0);
     const msg = n ? `删除「${word.text}」？记录里 ${n} 条抽取会保留文字。` : `删除「${word.text}」？`;
@@ -1382,11 +1628,11 @@ function bindNumber(sel, key, min, max, after) {
     const iv = Math.round(v);
     if (iv === state.settings[key]) return;
     state.settings[key] = iv;
-    if (key === 'resetHour') {
+    if (key === 'resetHour' || key === 'refreshDays') {
       const hourText = $('#hourText');
-      if (hourText) hourText.textContent = FW.pad(iv) + ':00';
+      if (hourText) hourText.textContent = FW.pad(state.settings.resetHour) + ':00';
       const nr = $('#nextReset');
-      if (nr) nr.textContent = FW.nextResetLabel(Date.now(), iv);
+      if (nr) nr.textContent = FW.nextResetLabel(Date.now(), state.settings.resetHour, state.settings.refreshDays);
     }
     if (key === 'threshold') {
       $$('.th').forEach((el) => { el.textContent = String(iv); });
@@ -1404,7 +1650,8 @@ bindNumber('#setHour', 'resetHour', 0, 23, () => { toast('刷新时间已改为 
 function bindText(sel, key, maxLen, emptyLabel, allowEmpty) {
   const el = $(sel);
   const commit = () => {
-    const v = (el.value || '').trim().slice(0, maxLen);
+    let v = (el.value || '').trim().slice(0, maxLen);
+    if (key === 'unitName') v = v.replace(/^个/, '');
     if (!v) {
       if (allowEmpty) {
         el.value = '';
@@ -1423,7 +1670,8 @@ function bindText(sel, key, maxLen, emptyLabel, allowEmpty) {
   };
   // 边输入边生效并写盘（标题、词库名立即反映到界面）
   el.addEventListener('input', () => {
-    const v = (el.value || '').trim().slice(0, maxLen);
+    let v = (el.value || '').trim().slice(0, maxLen);
+    if (key === 'unitName') v = v.replace(/^个/, '');
     if (!v) {
       if (allowEmpty) { state.settings[key] = ''; applyTexts(); scheduleSave(); }
       return;
@@ -1443,12 +1691,96 @@ bindText('#setTitle', 'title', 30, '', true);
 bindText('#setPoolName', 'poolName', 12, FW.DEFAULT_SETTINGS.poolName, false);
 bindText('#setUnit', 'unitName', 8, FW.DEFAULT_SETTINGS.unitName, false);
 
+/* ── 多套：切换 / 新建 / 重命名 / 删除 ── */
+$('#setBar').addEventListener('click', (e) => {
+  const target = e.target;
+  const add = target.closest ? target.closest('[data-setadd]') : null;
+  if (add) {
+    askInput('新的一套叫什么？比如「看什么小说」', '', (name) => {
+      const s = FW.newSet((name || '').trim() || '新的一套');
+      state.sets.push(s);
+      switchSet(s.id);
+      toast('已新建一套');
+    });
+    return;
+  }
+  const chip = target.closest ? target.closest('[data-setid]') : null;
+  if (chip) switchSet(chip.dataset.setid);
+});
+
+$('#addSetBtn').addEventListener('click', () => {
+  askInput('新的一套叫什么？比如「看什么小说」', '', (name) => {
+    const s = FW.newSet((name || '').trim() || '新的一套');
+    state.sets.push(s);
+    switchSet(s.id);
+    toast('已新建一套');
+  });
+});
+
+const setNameInput = $('#setSetName');
+if (setNameInput) {
+  const commitName = () => {
+    const v = (setNameInput.value || '').trim().slice(0, 20);
+    if (!v) { setNameInput.value = curSet().name; return; }
+    if (v === curSet().name) { setNameInput.value = v; return; }
+    curSet().name = v;
+    setNameInput.value = v;
+    save(); renderSets();
+  };
+  setNameInput.addEventListener('input', () => {
+    const v = (setNameInput.value || '').trim().slice(0, 20);
+    if (!v) return;
+    curSet().name = v;
+    renderSets();
+    scheduleSave();
+  });
+  setNameInput.addEventListener('change', commitName);
+  setNameInput.addEventListener('blur', commitName);
+}
+
+$('#deleteSetBtn').addEventListener('click', () => {
+  if (state.sets.length <= 1) { toast('至少要保留一套'); return; }
+  const s = curSet();
+  askConfirm(`删除「${s.name}」？它的词库和抽取记录会一起删除，无法恢复。`, () => {
+    state.sets = state.sets.filter((x) => x.id !== s.id);
+    state.activeSetId = state.sets[0].id;
+    lastPicked = [];
+    histView = { key: null, page: 0 };
+    wordsView = { page: 0, query: '', editingId: null };
+    const q = $('#wordSearch');
+    if (q) q.value = '';
+    save(); renderAll();
+    toast('已删除这一套');
+  });
+});
+
 const decayToggle = $('#setDecayEnabled');
 if (decayToggle) {
   decayToggle.addEventListener('change', () => {
     state.settings.decayEnabled = !!decayToggle.checked;
     save(); renderAll();
     toast(state.settings.decayEnabled ? '已开启：抽多了会降概率' : '已关闭：所有词概率始终相同');
+  });
+}
+
+bindNumber('#setRefreshDays', 'refreshDays', 0, 30);
+
+const noRepeatToggle = $('#setNoRepeat');
+if (noRepeatToggle) {
+  noRepeatToggle.addEventListener('change', () => {
+    state.settings.noRepeat = !!noRepeatToggle.checked;
+    save(); renderAll();
+    toast(state.settings.noRepeat ? '已开启：抽过的下次不再抽' : '已关闭：恢复按概率抽取');
+  });
+}
+
+const resetDrawnBtn = $('#resetDrawn');
+if (resetDrawnBtn) {
+  resetDrawnBtn.addEventListener('click', () => {
+    const set = curSet();
+    set.drawn = [];
+    save(); renderAll();
+    toast('已刷新：全部恢复可抽');
   });
 }
 
@@ -1505,6 +1837,10 @@ $('#importFile').addEventListener('change', async (e) => {
     if (!next.words.length && !next.history.length) { toast('这个文件里没有可用的内容'); return; }
     askConfirm(`导入 ${next.words.length} 个${unit}、${next.history.length} 条记录，覆盖当前全部数据？`, () => {
       state = next;
+      linkActiveSet();
+      lastPicked = [];
+      histView = { key: null, page: 0 };
+      wordsView = { page: 0, query: '', editingId: null };
       save(); renderAll();
       toast('导入成功');
     });
@@ -1516,6 +1852,10 @@ $('#importFile').addEventListener('change', async (e) => {
 $('#clearAll').addEventListener('click', () => {
   askConfirm('清空全部数据？词库、记录、设置都会删除，且无法恢复。', () => {
     state = FW.emptyState();
+    linkActiveSet();
+    lastPicked = [];
+    histView = { key: null, page: 0 };
+    wordsView = { page: 0, query: '', editingId: null };
     save(); renderAll();
     showView('draw');
     toast('已清空');
@@ -1547,7 +1887,7 @@ setInterval(() => {
     const statEl = $('#todayStat');
     if (statEl) statEl.textContent = `今天抽取 ${drawsInDay(state, now)} 次`;
     const nr = $('#nextReset');
-    if (nr) nr.textContent = FW.nextResetLabel(now, state.settings.resetHour);
+    if (nr) nr.textContent = FW.nextResetLabel(now, state.settings.resetHour, state.settings.refreshDays);
   }
 }, 30000);
 </script>
