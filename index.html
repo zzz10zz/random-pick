@@ -514,6 +514,8 @@ const FW = (function () {
       const t = st.title.trim().slice(0, 30);
       if (t) s.settings.title = t;
     }
+    // 旧版默认标题迁移：没自定义过的人自动换成新的中性默认
+    if (s.settings.title === '今天要写什么设定呢') s.settings.title = '今天想做点什么';
     if (typeof st.poolName === 'string') {
       const p = st.poolName.trim().slice(0, 12);
       if (p) s.settings.poolName = p;
