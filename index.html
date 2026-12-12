@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<title>随机选词器</title>
+<meta name="author" content="janet">
+<!-- © 2026 @janet · 保留所有权利。未经许可请勿复制、修改或再分发本文件。 -->
+<title>随机抽取</title>
 <style>
   :root{
     --bg:#ffffff; --surface:#ffffff; --soft:#f6f6f4; --soft2:#f0f0ed;
@@ -220,10 +222,33 @@
   .row{ display:flex; align-items:center; gap:10px; }
   .row .grow{ flex:1; min-width:0; }
 
+  .searchbar{
+    display:flex; align-items:center; gap:9px;
+    border:1px solid var(--line); background:var(--soft); border-radius:10px;
+    padding:0 12px; transition:border-color .15s, background .15s;
+  }
+  .searchbar:focus-within{ border-color:var(--ink); background:var(--surface); }
+  .search-ico{ width:15px; height:15px; color:var(--ink3); flex:none; }
+  .search-input{
+    flex:1; min-width:0; border:0; background:transparent; padding:11px 0;
+    font-size:14.5px; color:var(--ink); font-family:inherit;
+  }
+  .search-input:focus{ outline:none; }
+  .search-input::-webkit-search-cancel-button{ -webkit-appearance:none; appearance:none; }
+
   .wordlist{ border-top:1px solid var(--line); }
   .wordrow{ display:flex; align-items:center; gap:12px; padding:12px 2px; border-bottom:1px solid var(--line); }
   .word-main{ flex:1; min-width:0; }
   .word-text{ font-size:15px; word-break:break-word; }
+  .word-detail{ margin-top:3px; font-size:12.5px; color:var(--ink3); line-height:1.6; word-break:break-word; }
+  .wordrow.is-editing{ align-items:stretch; padding:14px 2px; }
+  .word-edit{ flex:1; min-width:0; display:flex; flex-direction:column; gap:8px; }
+  .edit-input{
+    width:100%; background:var(--soft); border:1px solid var(--line); border-radius:8px;
+    padding:9px 11px; font-size:14px; color:var(--ink); font-family:inherit;
+  }
+  .edit-input:focus{ outline:none; border-color:var(--ink); background:var(--surface); }
+  .edit-actions{ display:flex; gap:8px; justify-content:flex-end; }
   .word-sub{ display:flex; align-items:center; gap:8px; margin-top:5px; }
   .bar{ width:56px; height:3px; background:var(--soft2); border-radius:2px; overflow:hidden; flex:none; }
   .bar i{ display:block; height:100%; background:var(--ink); border-radius:2px; transition:width .3s; }
@@ -238,6 +263,7 @@
   .card{ border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; }
   .setrow{ display:flex; align-items:center; justify-content:space-between; gap:20px; padding:16px; border-bottom:1px solid var(--line); }
   .setrow:last-child{ border-bottom:none; }
+  .setrow[hidden]{ display:none !important; }
   .set-label{ font-size:14px; }
   .set-desc{ font-size:12px; color:var(--ink3); margin-top:2px; line-height:1.5; }
   .num{
@@ -277,6 +303,7 @@
 
   /* ── 底部 ── */
   .foot{ margin-top:56px; padding-top:18px; border-top:1px solid var(--line); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:11.5px; color:var(--ink3); }
+  .foot .sign{ flex-basis:100%; text-align:center; margin-top:2px; font-size:10.5px; letter-spacing:.1em; opacity:.65; }
 
   .toast{
     position:fixed; left:50%; bottom:28px; transform:translate(-50%, 14px);
@@ -352,15 +379,19 @@
       <button class="btn" id="addBtn" type="submit">添加</button>
     </form>
 
-    <div class="row" style="margin-bottom:16px; font-size:12.5px; color:var(--ink3);">
+    <div class="searchbar">
+      <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input class="search-input" id="wordSearch" type="search" placeholder="搜索：输入任意几个字就能找到" aria-label="搜索词库">
+    </div>
+
+    <div class="row" style="margin:14px 0 10px; font-size:12.5px; color:var(--ink3);">
       <span class="grow" id="wordsCount">共 0 个词</span>
-      <button class="linkbtn" id="exportBtn" type="button">导出备份</button>
-      <button class="linkbtn" id="importBtn" type="button">导入</button>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <span id="sortHint">按拼音排序</span>
     </div>
 
     <div class="wordlist" id="wordList"></div>
-    <p class="note">概率条显示的是「下一次抽取」时的实际概率。同一个词当天被抽到设定的次数后开始降权，其他词相应上升，到刷新时刻全部恢复相同。</p>
+    <div id="wordsPager"></div>
+    <p class="note" id="listNote">概率条显示的是「下一次抽取」时的实际概率。同一个词当天被抽到设定的次数后开始降权，其他词相应上升，到刷新时刻全部恢复相同。</p>
   </main>
 
   <!-- ══ 设置 ══ -->
@@ -394,6 +425,14 @@
           </div>
           <input class="text-input" id="setPoolName" maxlength="12" placeholder="词库" aria-label="词库名称">
         </div>
+
+        <div class="setrow">
+          <div>
+            <div class="set-label">单位的叫法</div>
+            <div class="set-desc">统计和提示里用，比如「词」「小说」「设定」「选项」。</div>
+          </div>
+          <input class="text-input" id="setUnit" maxlength="8" placeholder="词" aria-label="单位叫法">
+        </div>
       </div>
     </section>
 
@@ -402,7 +441,7 @@
       <div class="card">
         <div class="setrow">
           <div>
-            <div class="set-label">每次抽取几个词</div>
+            <div class="set-label">每次抽取几个<span class="unit">词</span></div>
             <div class="set-desc">抽取结果里不会重复。</div>
           </div>
           <div class="with-unit">
@@ -410,17 +449,28 @@
           </div>
         </div>
 
-        <div class="setrow">
+        <div class="setrow" id="rowDecayEnabled">
           <div>
-            <div class="set-label">每天几点刷新概率</div>
-            <div class="set-desc">到点后所有词概率归为相同，重新开始计算被抽次数。</div>
+            <div class="set-label">抽到多次后降概率</div>
+            <div class="set-desc">关掉后所有<span class="unit">词</span>概率始终相同，不会因为被抽到而降低。</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setDecayEnabled" aria-label="抽到多次后降概率">
+            <span class="switch-track"></span>
+          </label>
+        </div>
+
+        <div class="setrow" id="rowHour">
+          <div>
+            <div class="set-label" id="hourLabel">每天几点刷新概率</div>
+            <div class="set-desc" id="hourDesc">到点后所有<span class="unit">词</span>概率归为相同，重新开始计算被抽次数。</div>
           </div>
           <div class="with-unit">
             <input class="num" id="setHour" type="number" min="0" max="23" step="1" inputmode="numeric" aria-label="刷新时间（时）"> 时
           </div>
         </div>
 
-        <div class="setrow">
+        <div class="setrow" id="rowThreshold">
           <div>
             <div class="set-label">被抽几次后开始降概率</div>
             <div class="set-desc">默认 3 次。达到这个次数降一档，再每满同样次数再降一档。</div>
@@ -430,10 +480,10 @@
           </div>
         </div>
 
-        <div class="setrow">
+        <div class="setrow" id="rowDecay">
           <div>
             <div class="set-label">每次下降的幅度</div>
-            <div class="set-desc">其余词按剩余权重等比上升。</div>
+            <div class="set-desc">其余<span class="unit">词</span>按剩余权重等比上升。</div>
           </div>
           <div class="seg" role="group" aria-label="衰减幅度">
             <button type="button" data-decay="0.8">轻微</button>
@@ -444,37 +494,46 @@
       </div>
     </section>
 
-    <p class="note">
-      规则：所有词初始概率相同。同一个词在一个刷新周期内被抽到第 <span class="th">3</span> 次，权重乘以 <span id="decayText">0.5</span>，
-      之后每再满 <span class="th">3</span> 次再乘一次，其余词因此相对上升。每天 <span id="hourText">4:00</span> 刷新，概率全部恢复相同。
-    </p>
+    <p class="note" id="ruleNote">规则：所有词初始概率相同。同一个词在一个刷新周期内被抽到第 3 次，权重乘以 0.5，之后每再满 3 次再乘一次，其余词因此相对上升。每天 04:00 刷新，概率全部恢复相同。</p>
 
     <section class="block">
       <div class="block-head"><h3>数据</h3></div>
       <div class="row" style="flex-wrap:wrap; gap:8px;">
-        <button class="btn-sm ghost" id="exportBtn2" type="button">导出备份（JSON）</button>
-        <button class="btn-sm ghost" id="importBtn2" type="button">导入备份</button>
+        <button class="btn-sm ghost" id="exportBtn2" type="button">导出全部备份（JSON）</button>
+        <button class="btn-sm ghost" id="importBtn2" type="button">导入全部备份</button>
         <button class="btn-sm ghost danger" id="clearAll" type="button">清空全部数据</button>
       </div>
-      <p class="note">数据只保存在这台设备的这个浏览器里，不会上传。换浏览器、清缓存或换电脑前，先导出备份。</p>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <p class="note">导出包含全部<span class="unit">词</span>、抽取记录和设置；导入会整体覆盖当前数据。换浏览器、清缓存或换电脑前，先导出备份。</p>
     </section>
   </main>
 
   <footer class="foot">
     <span>本地存储 · 无需联网</span>
     <span id="savedAt"></span>
+    <span class="sign">@janet</span>
   </footer>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalMsg">
+    <p class="modal-msg" id="modalMsg"></p>
+    <div class="modal-actions">
+      <button class="btn-sm ghost" id="modalCancel" type="button">取消</button>
+      <button class="btn-sm" id="modalOk" type="button">确定</button>
+    </div>
+  </div>
+</div>
 
 <script>
 /* ══════════════ 核心逻辑（纯函数） ══════════════ */
 const FW = (function () {
   const DAY = 86400000;
   const DEFAULT_SETTINGS = {
-    resetHour: 4, decay: 0.5, pickCount: 1, threshold: 3,
-    title: '', poolName: '词库', questionMark: true,
+    resetHour: 4, decay: 0.5, pickCount: 1, threshold: 3, decayEnabled: true,
+    title: '', poolName: '词库', unitName: '词', questionMark: true,
   };
   const THRESHOLD = 3; // 默认阈值，实际以设置里的 threshold 为准
 
@@ -484,6 +543,12 @@ const FW = (function () {
   const clockLabel = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
   const fmtDateTime = (ts) => { const d = new Date(ts); return `${dayLabel(d)} ${clockLabel(d)}`; };
 
+  /** 自然日零点（本地时区）——用于记录的日期划分 */
+  function dayStart(now) {
+    const d = new Date(now);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }
   function periodStart(now, resetHour) {
     const d = new Date(now);
     d.setHours(resetHour, 0, 0, 0);
@@ -518,9 +583,11 @@ const FW = (function () {
   function weights(state, now) {
     const counts = countToday(state, now);
     const threshold = state.settings.threshold || THRESHOLD;
+    const decayOn = state.settings.decayEnabled !== false;
     const base = state.words.map((w) => {
       const c = counts[w.id] || 0;
-      return { word: w, count: c, level: decayLevel(c, threshold), weight: factorFor(c, state.settings.decay, threshold) };
+      const weight = decayOn ? factorFor(c, state.settings.decay, threshold) : 1;
+      return { word: w, count: c, level: decayOn ? decayLevel(c, threshold) : 0, weight };
     });
     const total = base.reduce((s, x) => s + x.weight, 0);
     return base.map((x) => ({ ...x, prob: total > 0 ? x.weight / total : 0 }));
@@ -552,7 +619,10 @@ const FW = (function () {
         const text = w && typeof w.text === 'string' ? w.text.trim() : '';
         if (!text || text.length > 40 || seen.has(text)) continue;
         seen.add(text);
-        s.words.push({ id: w.id ? String(w.id) : uid(), text });
+        const entry = { id: w.id ? String(w.id) : uid(), text };
+        const detail = w.detail && typeof w.detail === 'string' ? w.detail.trim().slice(0, 200) : '';
+        if (detail) entry.detail = detail;
+        s.words.push(entry);
       }
     }
     const st = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
@@ -573,8 +643,14 @@ const FW = (function () {
       const p = st.poolName.trim().slice(0, 12);
       if (p) s.settings.poolName = p;
     }
+    if (typeof st.unitName === 'string') {
+      const u = st.unitName.trim().slice(0, 8);
+      if (u) s.settings.unitName = u;
+    }
     if (typeof st.questionMark === 'boolean') s.settings.questionMark = st.questionMark;
     else if (st.questionMark === '0' || st.questionMark === 0 || st.questionMark === 'false') s.settings.questionMark = false;
+    if (typeof st.decayEnabled === 'boolean') s.settings.decayEnabled = st.decayEnabled;
+    else if (st.decayEnabled === '0' || st.decayEnabled === 0 || st.decayEnabled === 'false') s.settings.decayEnabled = false;
     if (Array.isArray(raw.history)) {
       for (const h of raw.history) {
         if (!h || !Number.isFinite(h.at) || !Array.isArray(h.words) || !h.words.length) continue;
@@ -589,7 +665,7 @@ const FW = (function () {
   }
 
   return { DAY, DEFAULT_SETTINGS, THRESHOLD, uid, pad, dayLabel, clockLabel, fmtDateTime,
-    periodStart, nextReset, nextResetLabel, countToday, decayLevel, factorFor, weights, pick,
+    dayStart, periodStart, nextReset, nextResetLabel, countToday, decayLevel, factorFor, weights, pick,
     emptyState, normalize };
 })();
 
@@ -626,6 +702,33 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
 }
 
+/* ── 自绘确认框：避免浏览器原生 prompt/confirm 弹窗 ── */
+let confirmCb = null;
+function askConfirm(msg, onOk) {
+  const modal = $('#modal');
+  const msgEl = $('#modalMsg');
+  if (!modal || !msgEl) { if (onOk) onOk(); return; }
+  msgEl.textContent = msg;
+  confirmCb = onOk || null;
+  modal.hidden = false;
+  const ok = $('#modalOk');
+  if (ok) { try { ok.focus(); } catch (e) {} }
+}
+function closeConfirm() {
+  const modal = $('#modal');
+  if (modal) modal.hidden = true;
+  confirmCb = null;
+}
+$('#modalOk').addEventListener('click', () => {
+  const cb = confirmCb;
+  closeConfirm();
+  if (cb) cb();
+});
+$('#modalCancel').addEventListener('click', closeConfirm);
+$('#modal').addEventListener('click', (e) => {
+  if (e.target === $('#modal')) closeConfirm();
+});
+
 function save(opts) {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
@@ -636,9 +739,9 @@ function save(opts) {
   }
 }
 
-/** 当前刷新周期内的抽取次数（按次算，不按词算） */
-function drawsInPeriod(st, now) {
-  const start = FW.periodStart(now, st.settings.resetHour);
+/** 今天（自然日）的抽取次数，用于界面统计 */
+function drawsInDay(st, now) {
+  const start = FW.dayStart(now);
   return st.history.filter((h) => h.at >= start).length;
 }
 
@@ -665,10 +768,11 @@ function flushSave() {
   save();
 }
 
-/** 把可自定义的文案（标题、词库名）应用到界面 */
+/** 把可自定义的文案（标题、词库名、单位）应用到界面 */
 function applyTexts() {
   const title = (state.settings.title || '').trim();
   const pool = state.settings.poolName || FW.DEFAULT_SETTINGS.poolName;
+  const unit = state.settings.unitName || FW.DEFAULT_SETTINGS.unitName;
   const hasTitle = !!title;
   const q = $('#questionText');
   if (q) q.textContent = hasTitle ? title : '设置你的标题';
@@ -680,11 +784,12 @@ function applyTexts() {
   if (tab) tab.textContent = pool;
   document.title = hasTitle ? title : '随机抽取';
   const stat = $('#poolStat');
-  if (stat) stat.textContent = `${pool} ${state.words.length} 个词`;
+  if (stat) stat.textContent = `${pool} ${state.words.length} 个${unit}`;
+  $$('.unit').forEach((el) => { el.textContent = unit; });
   const wordsView = $('#view-words');
   if (wordsView) wordsView.setAttribute('aria-label', pool);
   const addInput = $('#newWord');
-  if (addInput) addInput.setAttribute('placeholder', `添加一个${pool}里的词，回车确认`);
+  if (addInput) addInput.setAttribute('placeholder', `添加一个${unit}，回车确认`);
 }
 
 /** 结果区回到「尚未抽取 / 空词库」的静态状态 */
@@ -700,17 +805,18 @@ function renderDraw() {
   const n = state.words.length;
   const btn = $('#drawBtn');
   const pool = state.settings.poolName || FW.DEFAULT_SETTINGS.poolName;
+  const unit = state.settings.unitName || FW.DEFAULT_SETTINGS.unitName;
 
-  const drawsToday = drawsInPeriod(state, now);
-  $('#poolStat').textContent = `${pool} ${n} 个词`;
+  const drawsToday = drawsInDay(state, now);
+  $('#poolStat').textContent = `${pool} ${n} 个${unit}`;
   $('#todayStat').textContent = `今天抽取 ${drawsToday} 次`;
   $('#nextReset').textContent = FW.nextResetLabel(now, state.settings.resetHour);
 
   if (!n) {
-    renderIdle(`还没有词。先去${pool}添加几个，回来就能抽了`);
+    renderIdle(`还没有${unit}。先去${pool}添加几个，回来就能抽了`);
     btn.disabled = false;
     btn.dataset.mode = 'empty';
-    btn.textContent = `添加第一个词`;
+    btn.textContent = `添加第一个${unit}`;
     $('#clearHistory').hidden = state.history.length === 0;
     renderHistory();
     return;
@@ -750,11 +856,11 @@ function renderHistory() {
     return;
   }
 
-  // 按刷新周期分组，新的在前
+  // 按自然日分组（本地时区零点），新的在前
   const map = new Map();
   for (let i = state.history.length - 1; i >= 0; i--) {
     const h = state.history[i];
-    const start = FW.periodStart(h.at, state.settings.resetHour);
+    const start = FW.dayStart(h.at);
     if (!map.has(start)) map.set(start, []);
     map.get(start).push(h);
   }
@@ -775,7 +881,7 @@ function renderHistory() {
   if (histView.page < 0) histView.page = 0;
   const slice = group.items.slice(histView.page * per, histView.page * per + per);
 
-  // 当前周期内每个词的出现次数（用于「当天第 N 次」标签）
+  // 当天每个词的出现次数（用于「当天第 N 次」标签）
   const cum = new Map();
   const running = {};
   for (let i = group.items.length - 1; i >= 0; i--) {
@@ -789,8 +895,7 @@ function renderHistory() {
   }
 
   function dayLabelFor(start) {
-    const now = Date.now();
-    const today = FW.periodStart(now, state.settings.resetHour);
+    const today = FW.dayStart(Date.now());
     if (start === today) return '今天';
     const y = new Date(today);
     y.setDate(y.getDate() - 1);
@@ -854,7 +959,7 @@ function bindHistoryEvents() {
       const map = new Map();
       for (let i = state.history.length - 1; i >= 0; i--) {
         const h = state.history[i];
-        const start = FW.periodStart(h.at, state.settings.resetHour);
+        const start = FW.dayStart(h.at);
         if (!map.has(start)) map.set(start, []);
         map.get(start).push(h);
       }
@@ -870,24 +975,92 @@ function bindHistoryEvents() {
 }
 
 /* ══════════════ 渲染：词库 ══════════════ */
+const WORDS_PAGE_SIZE = 20;
+let wordsView = { page: 0, query: '', editingId: null };
+
+const pinyinCollator = (() => {
+  try { return new Intl.Collator('zh-Hans-CN', { sensitivity: 'base' }); } catch (e) { return null; }
+})();
+
+function compareWords(a, b) {
+  if (pinyinCollator) return pinyinCollator.compare(a, b);
+  return a.localeCompare(b);
+}
+
+/** 模糊搜索：输入的字符按顺序出现在文本里即可（不必连续） */
+function fuzzyMatch(text, query) {
+  const t = String(text).toLowerCase();
+  const q = String(query).toLowerCase();
+  if (!q) return true;
+  let i = 0;
+  for (const ch of q) {
+    i = t.indexOf(ch, i);
+    if (i === -1) return false;
+    i += ch.length;
+  }
+  return true;
+}
+
+function unitName() {
+  return state.settings.unitName || FW.DEFAULT_SETTINGS.unitName;
+}
+
 function renderWords() {
   const box = $('#wordList');
+  const pagerBox = $('#wordsPager');
   const now = Date.now();
+  const unit = unitName();
+  const pool = state.settings.poolName || FW.DEFAULT_SETTINGS.poolName;
+  const query = (wordsView.query || '').trim();
   const ws = FW.weights(state, now);
   const maxP = Math.max(...ws.map((x) => x.prob), 0.0001);
-  const pool = state.settings.poolName || FW.DEFAULT_SETTINGS.poolName;
-  $('#wordsCount').textContent = `共 ${state.words.length} 个词`;
 
   if (!state.words.length) {
-    box.innerHTML = `<div class="empty" style="margin-top:4px">${esc(pool)}是空的，在上面输入框里添加第一个词。</div>`;
+    $('#wordsCount').textContent = `共 0 个${unit}`;
+    box.innerHTML = `<div class="empty" style="margin-top:4px">${esc(pool)}还是空的，在上面输入框添加第一个${esc(unit)}。</div>`;
+    if (pagerBox) pagerBox.innerHTML = '';
     return;
   }
-  box.innerHTML = ws.map(({ word, count, prob }) => {
+
+  const list = ws
+    .filter(({ word }) => fuzzyMatch(word.text + ' ' + (word.detail || ''), query))
+    .sort((a, b) => compareWords(a.word.text, b.word.text));
+
+  $('#wordsCount').textContent = query
+    ? `找到 ${list.length} 个${unit}`
+    : `共 ${state.words.length} 个${unit}`;
+
+  if (!list.length) {
+    box.innerHTML = `<div class="empty" style="margin-top:4px">没有找到包含「${esc(query)}」的${esc(unit)}</div>`;
+    if (pagerBox) pagerBox.innerHTML = '';
+    return;
+  }
+
+  const per = WORDS_PAGE_SIZE;
+  const pages = Math.max(1, Math.ceil(list.length / per));
+  if (wordsView.page > pages - 1) wordsView.page = pages - 1;
+  if (wordsView.page < 0) wordsView.page = 0;
+  const slice = list.slice(wordsView.page * per, wordsView.page * per + per);
+
+  box.innerHTML = slice.map(({ word, count, prob }) => {
+    if (wordsView.editingId === word.id) {
+      return `<div class="wordrow is-editing" data-id="${esc(word.id)}">
+        <div class="word-edit">
+          <input class="edit-input" data-field="text" maxlength="40" value="${esc(word.text)}" placeholder="名称">
+          <input class="edit-input" data-field="detail" maxlength="200" value="${esc(word.detail || '')}" placeholder="详情（可选，不填就不显示）">
+          <div class="edit-actions">
+            <button class="btn-sm ghost" data-act="cancel" type="button">取消</button>
+            <button class="btn-sm" data-act="save" type="button">保存</button>
+          </div>
+        </div>
+      </div>`;
+    }
     const pct = (prob * 100).toFixed(prob >= 0.1 ? 0 : 1);
     const down = count >= (state.settings.threshold || FW.THRESHOLD);
     return `<div class="wordrow" data-id="${esc(word.id)}">
       <div class="word-main">
         <div class="word-text">${esc(word.text)}</div>
+        ${word.detail ? `<div class="word-detail">${esc(word.detail)}</div>` : ''}
         <div class="word-sub">
           <span class="bar"><i style="width:${Math.max(2, (prob / maxP) * 100).toFixed(1)}%"></i></span>
           <span class="pct">${pct}%</span>
@@ -895,7 +1068,7 @@ function renderWords() {
         </div>
       </div>
       <div class="word-actions">
-        <button class="icon-btn" data-act="edit" title="重命名" aria-label="重命名">
+        <button class="icon-btn" data-act="edit" title="编辑" aria-label="编辑">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
         </button>
         <button class="icon-btn" data-act="del" title="删除" aria-label="删除">
@@ -904,24 +1077,61 @@ function renderWords() {
       </div>
     </div>`;
   }).join('');
+
+  if (pagerBox) {
+    pagerBox.innerHTML = pages > 1
+      ? `<div class="pager">` +
+        `<button type="button" class="pager-btn" data-wpage="prev"${wordsView.page === 0 ? ' disabled' : ''}>上一页</button>` +
+        `<span class="pager-info">${wordsView.page + 1} / ${pages}</span>` +
+        `<button type="button" class="pager-btn" data-wpage="next"${wordsView.page >= pages - 1 ? ' disabled' : ''}>下一页</button>` +
+        `</div>`
+      : '';
+  }
+
+  if (wordsView.editingId) {
+    const target = box.querySelector ? box.querySelector('.wordrow.is-editing .edit-input') : null;
+    if (target && target.focus) { try { target.focus(); } catch (e) {} }
+  }
+
+  const listNote = $('#listNote');
+  if (listNote) {
+    listNote.textContent = state.settings.decayEnabled === false
+      ? `概率条显示的是「下一次抽取」时的实际概率。当前未开启降概率，所有${unit}概率相同。`
+      : `概率条显示的是「下一次抽取」时的实际概率。同一个${unit}当天被抽到设定的次数后开始降权，其他${unit}相应上升，到刷新时刻全部恢复相同。`;
+  }
 }
 
 /* ══════════════ 渲染：设置 ══════════════ */
 function renderSettings() {
-  $('#setCount').value = state.settings.pickCount;
-  $('#setHour').value = state.settings.resetHour;
-  $('#setThreshold').value = state.settings.threshold || FW.DEFAULT_SETTINGS.threshold;
-  $('#setTitle').value = state.settings.title || '';
-  $('#setPoolName').value = state.settings.poolName || FW.DEFAULT_SETTINGS.poolName;
+  const s = state.settings;
+  const decayOn = s.decayEnabled !== false;
+  $('#setCount').value = s.pickCount;
+  $('#setHour').value = s.resetHour;
+  $('#setThreshold').value = s.threshold || FW.DEFAULT_SETTINGS.threshold;
+  $('#setTitle').value = s.title || '';
+  $('#setPoolName').value = s.poolName || FW.DEFAULT_SETTINGS.poolName;
+  $('#setUnit').value = s.unitName || FW.DEFAULT_SETTINGS.unitName;
   const qm = $('#setQmark');
-  if (qm) qm.checked = state.settings.questionMark !== false;
-  $$('[data-decay]').forEach((b) => {
-    b.setAttribute('aria-pressed', String(Number(b.dataset.decay) === state.settings.decay));
+  if (qm) qm.checked = s.questionMark !== false;
+  const de = $('#setDecayEnabled');
+  if (de) de.checked = decayOn;
+  ['#rowThreshold', '#rowDecay'].forEach((sel) => {
+    const row = $(sel);
+    if (row) row.hidden = !decayOn;
   });
-  const th = String(state.settings.threshold || FW.DEFAULT_SETTINGS.threshold);
-  $$('.th').forEach((el) => { el.textContent = th; });
-  $('#decayText').textContent = String(state.settings.decay);
-  $('#hourText').textContent = FW.pad(state.settings.resetHour) + ':00';
+  $('#rowHour').hidden = false;
+  $$('[data-decay]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(Number(b.dataset.decay) === s.decay));
+  });
+  const unit = s.unitName || FW.DEFAULT_SETTINGS.unitName;
+  const th = s.threshold || FW.DEFAULT_SETTINGS.threshold;
+  const hour = FW.pad(s.resetHour) + ':00';
+  const note = $('#ruleNote');
+  if (note) {
+    note.innerHTML = decayOn
+      ? `规则：所有${esc(unit)}初始概率相同。同一个${esc(unit)}在一个刷新周期内被抽到第 ${th} 次，权重乘以 ${s.decay}，之后每再满 ${th} 次再乘一次，其余${esc(unit)}因此相对上升。每天 ${hour} 刷新，概率全部恢复相同。`
+      : `规则：所有${esc(unit)}概率始终相同，不会因为被抽到而降低。记录按自然日划分，${hour} 只是概率的刷新时刻（当前未启用降概率）。`;
+  }
 }
 
 function renderAll() {
@@ -993,9 +1203,10 @@ document.addEventListener('keydown', (e) => {
 
 /* ══════════════ 词库操作 ══════════════ */
 function addWord(text) {
+  const unit = unitName();
   text = text.trim();
   if (!text) return false;
-  if (text.length > 40) { toast('一个词最多 40 个字符'); return false; }
+  if (text.length > 40) { toast(`一个${unit}最多 40 个字符`); return false; }
   if (state.words.some((w) => w.text === text)) { toast('「' + text + '」已经在词库里了'); return false; }
   state.words.push({ id: FW.uid(), text });
   save(); renderAll();
@@ -1008,6 +1219,24 @@ $('#addForm').addEventListener('submit', (e) => {
 });
 $('#newWord').addEventListener('keydown', (e) => { if (e.key === 'Escape') e.target.blur(); });
 
+$('#wordSearch').addEventListener('input', (e) => {
+  wordsView.query = e.target.value || '';
+  wordsView.page = 0;
+  wordsView.editingId = null;
+  renderWords();
+});
+
+$('#wordsPager').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-wpage]');
+  if (!btn || btn.disabled) return;
+  const query = (wordsView.query || '').trim();
+  const list = state.words.filter((w) => fuzzyMatch(w.text + ' ' + (w.detail || ''), query));
+  const pages = Math.max(1, Math.ceil(list.length / WORDS_PAGE_SIZE));
+  if (btn.dataset.wpage === 'prev') wordsView.page = Math.max(0, wordsView.page - 1);
+  else wordsView.page = Math.min(pages - 1, wordsView.page + 1);
+  renderWords();
+});
+
 $('#wordList').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
@@ -1015,39 +1244,66 @@ $('#wordList').addEventListener('click', (e) => {
   const id = row.dataset.id;
   const word = state.words.find((w) => w.id === id);
   if (!word) return;
+  const act = btn.dataset.act;
+  const unit = unitName();
 
-  if (btn.dataset.act === 'del') {
-    const n = state.history.reduce((s, h) => s + h.words.filter((x) => x.id === id).length, 0);
-    const msg = n ? `删除「${word.text}」？记录里 ${n} 条抽取会保留文字。` : `删除「${word.text}」？`;
-    if (!confirm(msg)) return;
-    state.words = state.words.filter((w) => w.id !== id);
-    state.settings.pickCount = Math.max(1, Math.min(state.settings.pickCount, state.words.length || 1));
-    save(); renderAll();
-    toast('已删除');
+  if (act === 'edit') {
+    wordsView.editingId = id;
+    renderWords();
     return;
   }
-
-  if (btn.dataset.act === 'edit') {
-    const next = prompt('重命名这个词：', word.text);
-    if (next === null) return;
-    const text = next.trim();
-    if (!text) { toast('不能为空'); return; }
-    if (text.length > 40) { toast('一个词最多 40 个字符'); return; }
-    if (text === word.text) return;
-    if (state.words.some((w) => w.id !== id && w.text === text)) { toast('「' + text + '」已经在词库里了'); return; }
-    word.text = text;
+  if (act === 'cancel') {
+    wordsView.editingId = null;
+    renderWords();
+    return;
+  }
+  if (act === 'save') {
+    const rowEl = btn.closest('.wordrow');
+    const textInput = rowEl && rowEl.querySelector ? rowEl.querySelector('[data-field="text"]') : null;
+    const detailInput = rowEl && rowEl.querySelector ? rowEl.querySelector('[data-field="detail"]') : null;
+    const nextText = (textInput ? textInput.value : word.text).trim();
+    const nextDetail = (detailInput ? detailInput.value : (word.detail || '')).trim();
+    if (!nextText) { toast('名称不能为空'); return; }
+    if (nextText.length > 40) { toast(`一个${unit}最多 40 个字符`); return; }
+    if (state.words.some((w) => w.id !== id && w.text === nextText)) { toast('「' + nextText + '」已经在词库里了'); return; }
+    word.text = nextText;
+    if (nextDetail) word.detail = nextDetail.slice(0, 200);
+    else delete word.detail;
+    wordsView.editingId = null;
     save(); renderAll();
     toast('已更新');
+    return;
+  }
+  if (act === 'del') {
+    const n = state.history.reduce((s, h) => s + h.words.filter((x) => x.id === id).length, 0);
+    const msg = n ? `删除「${word.text}」？记录里 ${n} 条抽取会保留文字。` : `删除「${word.text}」？`;
+    askConfirm(msg, () => {
+      state.words = state.words.filter((w) => w.id !== id);
+      state.settings.pickCount = Math.max(1, Math.min(state.settings.pickCount, state.words.length || 1));
+      save(); renderAll();
+      toast('已删除');
+    });
+  }
+});
+
+$('#wordList').addEventListener('keydown', (e) => {
+  if (!wordsView.editingId) return;
+  if (e.key === 'Escape') { wordsView.editingId = null; renderWords(); return; }
+  if (e.key === 'Enter' && e.target && e.target.dataset && e.target.dataset.field === 'text') {
+    const rowEl = e.target.closest('.wordrow');
+    const saveBtn = rowEl && rowEl.querySelector ? rowEl.querySelector('[data-act="save"]') : null;
+    if (saveBtn) saveBtn.click();
   }
 });
 
 /* ══════════════ 记录 ══════════════ */
 $('#clearHistory').addEventListener('click', () => {
   if (!state.history.length) return;
-  if (!confirm('清空全部抽取记录？词库不受影响，但今天的被抽次数会一起清零。')) return;
-  state.history = [];
-  save(); renderAll();
-  toast('记录已清空');
+  askConfirm(`清空全部抽取记录？${state.settings.poolName}不受影响，但今天的被抽次数会一起清零。`, () => {
+    state.history = [];
+    save(); renderAll();
+    toast('记录已清空');
+  });
 });
 
 /* ══════════════ 设置 ══════════════ */
@@ -1121,6 +1377,7 @@ function bindText(sel, key, maxLen, emptyLabel, allowEmpty) {
     }
     state.settings[key] = v;
     applyTexts();
+    if (key === 'unitName') renderWords();
     scheduleSave();
   });
   el.addEventListener('change', commit);
@@ -1131,6 +1388,16 @@ function bindText(sel, key, maxLen, emptyLabel, allowEmpty) {
 }
 bindText('#setTitle', 'title', 30, '', true);
 bindText('#setPoolName', 'poolName', 12, FW.DEFAULT_SETTINGS.poolName, false);
+bindText('#setUnit', 'unitName', 8, FW.DEFAULT_SETTINGS.unitName, false);
+
+const decayToggle = $('#setDecayEnabled');
+if (decayToggle) {
+  decayToggle.addEventListener('change', () => {
+    state.settings.decayEnabled = !!decayToggle.checked;
+    save(); renderAll();
+    toast(state.settings.decayEnabled ? '已开启：抽多了会降概率' : '已关闭：所有词概率始终相同');
+  });
+}
 
 const questionBlock = $('#questionBlock');
 if (questionBlock) {
@@ -1170,11 +1437,9 @@ function exportData() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   toast('已导出备份');
 }
-$('#exportBtn').addEventListener('click', exportData);
 $('#exportBtn2').addEventListener('click', exportData);
 
 function triggerImport() { $('#importFile').click(); }
-$('#importBtn').addEventListener('click', triggerImport);
 $('#importBtn2').addEventListener('click', triggerImport);
 $('#importFile').addEventListener('change', async (e) => {
   const file = e.target.files && e.target.files[0];
@@ -1183,22 +1448,25 @@ $('#importFile').addEventListener('change', async (e) => {
   try {
     const text = await file.text();
     const next = FW.normalize(JSON.parse(text));
-    if (!next.words.length && !next.history.length) { toast('这个文件里没有可用的词'); return; }
-    if (!confirm(`导入 ${next.words.length} 个词、${next.history.length} 条记录，覆盖当前${state.settings.poolName}？`)) return;
-    state = next;
-    save(); renderAll();
-    toast('导入成功');
+    const unit = next.settings.unitName || FW.DEFAULT_SETTINGS.unitName;
+    if (!next.words.length && !next.history.length) { toast('这个文件里没有可用的内容'); return; }
+    askConfirm(`导入 ${next.words.length} 个${unit}、${next.history.length} 条记录，覆盖当前全部数据？`, () => {
+      state = next;
+      save(); renderAll();
+      toast('导入成功');
+    });
   } catch (err) {
     toast('导入失败：不是有效的备份文件');
   }
 });
 
 $('#clearAll').addEventListener('click', () => {
-  if (!confirm('清空全部数据？词库、记录、设置都会删除，且无法恢复。确认吗？')) return;
-  state = FW.emptyState();
-  save(); renderAll();
-  showView('draw');
-  toast('已清空');
+  askConfirm('清空全部数据？词库、记录、设置都会删除，且无法恢复。', () => {
+    state = FW.emptyState();
+    save(); renderAll();
+    showView('draw');
+    toast('已清空');
+  });
 });
 
 /* ══════════════ 启动 ══════════════ */
@@ -1224,7 +1492,7 @@ setInterval(() => {
   if (!$('#view-draw').hidden) {
     const now = Date.now();
     const statEl = $('#todayStat');
-    if (statEl) statEl.textContent = `今天抽取 ${drawsInPeriod(state, now)} 次`;
+    if (statEl) statEl.textContent = `今天抽取 ${drawsInDay(state, now)} 次`;
     const nr = $('#nextReset');
     if (nr) nr.textContent = FW.nextResetLabel(now, state.settings.resetHour);
   }
