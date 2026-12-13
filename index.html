@@ -549,6 +549,14 @@
           </div>
           <input class="text-input" id="setUnit" maxlength="8" placeholder="词" aria-label="单位叫法">
         </div>
+
+        <div class="setrow">
+          <div>
+            <div class="set-label">量词</div>
+            <div class="set-desc">数字后面那个字，比如「本」→ 3 本小说；留空就不显示。</div>
+          </div>
+          <input class="text-input" id="setMeasure" maxlength="2" placeholder="个" aria-label="量词">
+        </div>
       </div>
     </section>
 
@@ -557,7 +565,7 @@
       <div class="card">
         <div class="setrow">
           <div>
-            <div class="set-label">每次抽取几个<span class="unit">词</span></div>
+            <div class="set-label" id="pickCountLabel">每次抽取几个<span class="unit">词</span></div>
             <div class="set-desc">抽取结果里不会重复。</div>
           </div>
           <div class="with-unit">
@@ -726,7 +734,7 @@ const FW = (function () {
   const DEFAULT_SETTINGS = {
     resetHour: 4, refreshDays: 1, autoRefresh: true, decay: 0.5, pickCount: 1, threshold: 3,
     decayEnabled: true, noRepeat: false, fixedEqual: false,
-    title: '', poolName: '词库', unitName: '词', questionMark: true,
+    title: '', poolName: '词库', unitName: '词', measureWord: '个', questionMark: true,
   };
   const THRESHOLD = 3; // 默认阈值，实际以设置里的 threshold 为准
 
@@ -913,6 +921,7 @@ const FW = (function () {
       const u = st.unitName.trim().replace(/^个/, '').slice(0, 8);
       if (u) out.unitName = u;
     }
+    if (typeof st.measureWord === 'string') out.measureWord = st.measureWord.trim().slice(0, 2);
     if (typeof st.questionMark === 'boolean') out.questionMark = st.questionMark;
     else if (st.questionMark === '0' || st.questionMark === 0 || st.questionMark === 'false') out.questionMark = false;
     if (typeof st.decayEnabled === 'boolean') out.decayEnabled = st.decayEnabled;
@@ -1145,14 +1154,16 @@ function applyTexts() {
   if (mark) mark.hidden = !hasTitle || state.settings.questionMark === false;
   const tab = $('#poolTabLabel');
   if (tab) tab.textContent = pool;
+  const pickLabel = $('#pickCountLabel');
+  if (pickLabel) pickLabel.textContent = `每次抽取几${measureName()}${unit}`;
   document.title = hasTitle ? title : '随机抽取';
   const stat = $('#poolStat');
-  if (stat) stat.textContent = `${pool} ${state.words.length} 个${unit}`;
+  if (stat) stat.textContent = `${pool} ${state.words.length} ${measureName()}${unit}`;
   $$('.unit').forEach((el) => { el.textContent = unit; });
   const wordsView = $('#view-words');
   if (wordsView) wordsView.setAttribute('aria-label', pool);
   const addInput = $('#newWord');
-  if (addInput) addInput.setAttribute('placeholder', `添加一个${unit}，回车确认`);
+  if (addInput) addInput.setAttribute('placeholder', `添加一${measureName()}${unit}，回车确认`);
 }
 
 /** 结果区回到「尚未抽取 / 空词库」的静态状态 */
@@ -1172,7 +1183,7 @@ function renderDraw() {
   const unit = state.settings.unitName || FW.DEFAULT_SETTINGS.unitName;
 
   const drawsToday = drawsInDay(state, now);
-  $('#poolStat').textContent = `${pool} ${n} 个${unit}`;
+  $('#poolStat').textContent = `${pool} ${n} ${measureName()}${unit}`;
   $('#todayStat').textContent = `今天抽取 ${drawsToday} 次`;
   $('#nextReset').textContent = FW.nextResetLabel(now, state.settings.resetHour, FW.refreshSpan(state.settings));
 
@@ -1183,14 +1194,14 @@ function renderDraw() {
   if (repeatRow) repeatRow.hidden = !noRepeat;
   if (noRepeat) {
     const freshStat = $('#freshStat');
-    if (freshStat) freshStat.textContent = fresh > 0 ? `还可抽 ${fresh} 个${unit}` : `全部抽过了`;
+    if (freshStat) freshStat.textContent = fresh > 0 ? `还可抽 ${fresh} ${measureName()}${unit}` : `全部抽过了`;
   }
 
   if (!n) {
-    renderIdle(`还没有${unit}。先去${pool}添加几个，回来就能抽了`);
+    renderIdle(`还没有${unit}。先去${pool}添加几${measureName()}，回来就能抽了`);
     btn.disabled = false;
     btn.dataset.mode = 'empty';
-    btn.textContent = `添加第一个${unit}`;
+    btn.textContent = `添加第一${measureName()}${unit}`;
     $('#clearHistory').hidden = state.history.length === 0;
     renderHistory();
     return;
@@ -1208,7 +1219,7 @@ function renderDraw() {
   }
 
   if (enabledCount === 0) {
-    if (!lastPicked.length) renderIdle('所有内容都被禁用了，去词库恢复几个');
+    if (!lastPicked.length) renderIdle(`所有内容都被禁用了，去词库恢复几${measureName()}`);
     btn.disabled = true;
     btn.dataset.mode = 'draw';
     btn.textContent = '没有可抽的内容';
@@ -1400,6 +1411,10 @@ function fuzzyMatch(text, query) {
 function unitName() {
   return state.settings.unitName || FW.DEFAULT_SETTINGS.unitName;
 }
+function measureName() {
+  const m = state.settings.measureWord;
+  return typeof m === 'string' ? m : FW.DEFAULT_SETTINGS.measureWord;
+}
 
 function renderWords() {
   syncDrawn();
@@ -1417,8 +1432,8 @@ function renderWords() {
   const maxP = Math.max(...ws.map((x) => x.prob), 0.0001);
 
   if (!state.words.length) {
-    $('#wordsCount').textContent = `共 0 个${unit}`;
-    box.innerHTML = `<div class="empty" style="margin-top:4px">${esc(pool)}还是空的，在上面输入框添加第一个${esc(unit)}。</div>`;
+    $('#wordsCount').textContent = `共 0 ${measureName()}${unit}`;
+    box.innerHTML = `<div class="empty" style="margin-top:4px">${esc(pool)}还是空的，在上面输入框添加第一${measureName()}${esc(unit)}。</div>`;
     if (pagerBox) pagerBox.innerHTML = '';
     return;
   }
@@ -1428,8 +1443,8 @@ function renderWords() {
     .sort((a, b) => compareWords(a.word.text, b.word.text));
 
   $('#wordsCount').textContent = query
-    ? `找到 ${list.length} 个${unit}`
-    : `共 ${state.words.length} 个${unit}`;
+    ? `找到 ${list.length} ${measureName()}${unit}`
+    : `共 ${state.words.length} ${measureName()}${unit}`;
 
   if (!list.length) {
     box.innerHTML = `<div class="empty" style="margin-top:4px">没有找到包含「${esc(query)}」的${esc(unit)}</div>`;
@@ -1531,6 +1546,8 @@ function renderSettings() {
   $('#setTitle').value = s.title || '';
   $('#setPoolName').value = s.poolName || FW.DEFAULT_SETTINGS.poolName;
   $('#setUnit').value = s.unitName || FW.DEFAULT_SETTINGS.unitName;
+  const measureEl = $('#setMeasure');
+  if (measureEl) measureEl.value = typeof s.measureWord === 'string' ? s.measureWord : FW.DEFAULT_SETTINGS.measureWord;
   const qm = $('#setQmark');
   if (qm) qm.checked = s.questionMark !== false;
 
@@ -1707,7 +1724,7 @@ function addWord(text, detail) {
   text = text.trim();
   detail = (detail || '').trim().slice(0, 200);
   if (!text) return false;
-  if (text.length > 40) { toast(`一个${unit}最多 40 个字符`); return false; }
+  if (text.length > 40) { toast(`一${measureName()}${unit}最多 40 个字符`); return false; }
   if (state.words.some((w) => w.text === text)) { toast('「' + text + '」已经在词库里了'); return false; }
   const entry = { id: FW.uid(), text };
   if (detail) entry.detail = detail;
@@ -1772,7 +1789,7 @@ $('#wordList').addEventListener('click', (e) => {
     const nextText = (textInput ? textInput.value : word.text).trim();
     const nextDetail = (detailInput ? detailInput.value : (word.detail || '')).trim();
     if (!nextText) { toast('名称不能为空'); return; }
-    if (nextText.length > 40) { toast(`一个${unit}最多 40 个字符`); return; }
+    if (nextText.length > 40) { toast(`一${measureName()}${unit}最多 40 个字符`); return; }
     if (state.words.some((w) => w.id !== id && w.text === nextText)) { toast('「' + nextText + '」已经在词库里了'); return; }
     word.text = nextText;
     if (nextDetail) word.detail = nextDetail.slice(0, 200);
@@ -1877,7 +1894,13 @@ function bindText(sel, key, maxLen, emptyLabel, allowEmpty) {
     if (!v) {
       if (allowEmpty) {
         el.value = '';
-        if (state.settings[key] !== '') { state.settings[key] = ''; save(); applyTexts(); renderSettings(); }
+        if (state.settings[key] !== '') {
+          state.settings[key] = '';
+          save();
+          applyTexts();
+          if (key === 'measureWord') { renderWords(); renderDraw(); }
+          renderSettings();
+        }
         return;
       }
       toast('不能为空，已恢复为「' + state.settings[key] + '」');
@@ -1895,12 +1918,17 @@ function bindText(sel, key, maxLen, emptyLabel, allowEmpty) {
     let v = (el.value || '').trim().slice(0, maxLen);
     if (key === 'unitName') v = v.replace(/^个/, '');
     if (!v) {
-      if (allowEmpty) { state.settings[key] = ''; applyTexts(); scheduleSave(); }
+      if (allowEmpty) {
+        state.settings[key] = '';
+        applyTexts();
+        if (key === 'measureWord') { renderWords(); renderDraw(); }
+        scheduleSave();
+      }
       return;
     }
     state.settings[key] = v;
     applyTexts();
-    if (key === 'unitName') renderWords();
+    if (key === 'unitName' || key === 'measureWord') { renderWords(); renderDraw(); }
     scheduleSave();
   });
   el.addEventListener('change', commit);
@@ -1912,6 +1940,7 @@ function bindText(sel, key, maxLen, emptyLabel, allowEmpty) {
 bindText('#setTitle', 'title', 30, '', true);
 bindText('#setPoolName', 'poolName', 12, FW.DEFAULT_SETTINGS.poolName, false);
 bindText('#setUnit', 'unitName', 8, FW.DEFAULT_SETTINGS.unitName, false);
+bindText('#setMeasure', 'measureWord', 2, FW.DEFAULT_SETTINGS.measureWord, true);
 
 /* ── 多套：切换 / 新建 / 重命名 / 删除 ── */
 $('#setBar').addEventListener('click', (e) => {
@@ -2095,7 +2124,7 @@ $('#importFile').addEventListener('change', async (e) => {
     const next = FW.normalize(JSON.parse(text));
     const unit = next.settings.unitName || FW.DEFAULT_SETTINGS.unitName;
     if (!next.words.length && !next.history.length) { toast('这个文件里没有可用的内容'); return; }
-    askConfirm(`导入 ${next.words.length} 个${unit}、${next.history.length} 条记录，覆盖当前全部数据？`, () => {
+    askConfirm(`导入 ${next.words.length} ${measureName()}${unit}、${next.history.length} 条记录，覆盖当前全部数据？`, () => {
       state = next;
       linkActiveSet();
       lastPicked = [];
@@ -2365,12 +2394,24 @@ if (dlChip) {
   });
 }
 
+async function loadWebVersion() {
+  if (IS_NATIVE) return;
+  try {
+    const res = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    const info = await res.json();
+    const el = $('#appVersionText');
+    if (el && info.version) el.textContent = '网页版 v' + info.version + ' · 刷新即最新';
+  } catch (e) {}
+}
+
 const CHECK_UPDATE_NODE = $('#checkUpdateBtn');
 if (CHECK_UPDATE_NODE) CHECK_UPDATE_NODE.hidden = !IS_NATIVE;
 const APP_VERSION_NODE = $('#appVersionText');
 if (APP_VERSION_NODE) APP_VERSION_NODE.textContent = IS_NATIVE ? '—' : '网页版 · 刷新页面即最新';
 
 if (IS_NATIVE) readNativeVersion().then(() => checkUpdate(false));
+else loadWebVersion();
 
 /* PWA：注册 Service Worker（file:// 与 App 内自动跳过） */
 if (!IS_NATIVE && typeof navigator !== 'undefined' && 'serviceWorker' in navigator && location.protocol !== 'file:') {

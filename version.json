@@ -1,11 +1,11 @@
 {
-  "version": "2.0.7",
-  "versionCode": 9,
-  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.0.7/suijichouqu-v2.0.7.apk",
+  "version": "2.0.9",
+  "versionCode": 11,
+  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.0.9/suijichouqu-v2.0.9.apk",
   "apkUrls": [
-    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.0.7/suijichouqu-v2.0.7.apk",
-    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.0.7/suijichouqu-v2.0.7.apk",
-    "https://github.com/zzz10zz/random-pick/releases/download/v2.0.7/suijichouqu-v2.0.7.apk"
+    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.0.9/suijichouqu-v2.0.9.apk",
+    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.0.9/suijichouqu-v2.0.9.apk",
+    "https://github.com/zzz10zz/random-pick/releases/download/v2.0.9/suijichouqu-v2.0.9.apk"
   ],
-  "notes": "修复下载完成不弹安装：完成后显示「点此安装」，缺权限会跳设置。"
+  "notes": "新增量词设置：可自定义个/本/件等，留空则不显示。"
 }
