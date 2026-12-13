@@ -679,6 +679,16 @@
 
     <section class="block">
       <div class="block-head"><h3>关于</h3></div>
+      <div class="setrow" id="rowBackExit">
+        <div>
+          <div class="set-label">返回键确认退出</div>
+          <div class="set-desc">打开后，按手机返回键会先问是否退出；关闭则直接退出应用。</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="setBackExit" aria-label="返回键确认退出">
+          <span class="switch-track"></span>
+        </label>
+      </div>
       <div class="setrow">
         <div>
           <div class="set-label">版本</div>
@@ -755,6 +765,7 @@ const FW = (function () {
     resetHour: 4, refreshDays: 1, autoRefresh: true, decay: 0.5, pickCount: 1, threshold: 3,
     decayEnabled: true, noRepeat: false, fixedEqual: false,
     title: '', poolName: '词库', unitName: '词', measureWord: '个', questionMark: true,
+    backExitConfirm: true,
   };
   const THRESHOLD = 3; // 默认阈值，实际以设置里的 threshold 为准
 
@@ -942,6 +953,8 @@ const FW = (function () {
       if (u) out.unitName = u;
     }
     if (typeof st.measureWord === 'string') out.measureWord = st.measureWord.trim().slice(0, 2);
+    if (typeof st.backExitConfirm === 'boolean') out.backExitConfirm = st.backExitConfirm;
+    else if (st.backExitConfirm === '0' || st.backExitConfirm === 0 || st.backExitConfirm === 'false') out.backExitConfirm = false;
     if (typeof st.questionMark === 'boolean') out.questionMark = st.questionMark;
     else if (st.questionMark === '0' || st.questionMark === 0 || st.questionMark === 'false') out.questionMark = false;
     if (typeof st.decayEnabled === 'boolean') out.decayEnabled = st.decayEnabled;
@@ -1570,6 +1583,8 @@ function renderSettings() {
   if (measureEl) measureEl.value = typeof s.measureWord === 'string' ? s.measureWord : FW.DEFAULT_SETTINGS.measureWord;
   const qm = $('#setQmark');
   if (qm) qm.checked = s.questionMark !== false;
+  const be = $('#setBackExit');
+  if (be) be.checked = s.backExitConfirm !== false;
 
   // 三个开关的可用状态：固定平均概率 > 抽过不再抽 > 降概率
   const fixedToggle = $('#setFixedEqual');
@@ -2110,6 +2125,14 @@ if (qmarkToggle) {
     toast(state.settings.questionMark ? '标题末尾自动加问号' : '已去掉问号');
   });
 }
+const backExitToggle = $('#setBackExit');
+if (backExitToggle) {
+  backExitToggle.addEventListener('change', () => {
+    state.settings.backExitConfirm = !!backExitToggle.checked;
+    save(); renderSettings();
+    toast(state.settings.backExitConfirm ? '返回时会先确认' : '返回时直接退出');
+  });
+}
 
 $$('[data-decay]').forEach((b) => b.addEventListener('click', () => {
   state.settings.decay = Number(b.dataset.decay);
@@ -2520,6 +2543,24 @@ if (APP_VERSION_NODE) APP_VERSION_NODE.textContent = IS_NATIVE ? '—' : '网页
 
 if (IS_NATIVE) readNativeVersion().then(() => checkUpdate(false));
 else loadWebVersion();
+
+/* 手机系统返回键：直接退出应用（可选先确认） */
+const NativeApp = (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
+  ? (window.Capacitor.Plugins && window.Capacitor.Plugins.App)
+  : null;
+if (NativeApp && NativeApp.addListener) {
+  NativeApp.addListener('backButton', () => {
+    if (state.settings.backExitConfirm === false) {
+      flushSave();
+      NativeApp.exitApp();
+      return;
+    }
+    askConfirm('要退出应用吗？', () => {
+      flushSave();
+      NativeApp.exitApp();
+    });
+  });
+}
 
 /* PWA：注册 Service Worker（file:// 与 App 内自动跳过） */
 if (!IS_NATIVE && typeof navigator !== 'undefined' && 'serviceWorker' in navigator && location.protocol !== 'file:') {
