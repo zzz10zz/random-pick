@@ -2171,6 +2171,13 @@ async function fetchVersionInfo() {
 }
 
 async function readNativeVersion() {
+  const build = window.__APP_VERSION__;
+  if (build && build.code) {
+    nativeVersionCode = Number(build.code) || 0;
+    const el = $('#appVersionText');
+    if (el) el.textContent = 'v' + (build.name || String(nativeVersionCode));
+    return;
+  }
   if (!IS_NATIVE) return;
   try {
     const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
@@ -2189,7 +2196,11 @@ async function checkUpdate(manual) {
     info = await fetchVersionInfo();
   } catch (e) {}
   if (!info || !info.versionCode) {
-    if (manual) toast('暂时无法检查更新');
+    if (manual) toast('暂时无法检查更新，请检查网络');
+    return;
+  }
+  if (IS_NATIVE && nativeVersionCode === null) {
+    if (manual) toast('无法读取当前版本，请重新安装 App');
     return;
   }
   const st = readUpdate();
