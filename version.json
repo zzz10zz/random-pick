@@ -1,11 +1,11 @@
 {
-  "version": "2.1.8",
-  "versionCode": 20,
-  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.8/suijichouqu-v2.1.8.apk",
+  "version": "2.1.10",
+  "versionCode": 22,
+  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.10/suijichouqu-v2.1.10.apk",
   "apkUrls": [
-    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.8/suijichouqu-v2.1.8.apk",
-    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.8/suijichouqu-v2.1.8.apk",
-    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.8/suijichouqu-v2.1.8.apk"
+    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.10/suijichouqu-v2.1.10.apk",
+    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.10/suijichouqu-v2.1.10.apk",
+    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.10/suijichouqu-v2.1.10.apk"
   ],
-  "notes": "重写使用说明：支持一次抽多个，补充词库、多套、规则、备份说明；更新保留所有数据与设置。"
+  "notes": "批量禁用/删除、记录单条与批量删除、说明书更新（含网页版链接）。"
 }
