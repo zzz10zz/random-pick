@@ -366,6 +366,15 @@
   .modal-sub{ margin:0 0 14px; font-size:12.5px; color:var(--ink3); }
   .modal-actions{ display:flex; justify-content:flex-end; gap:8px; }
   .modal-actions .btn-sm:not(.ghost){ background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .update-progress{
+    height:6px; border-radius:999px; background:var(--line); overflow:hidden;
+    margin:0 0 10px;
+  }
+  .update-progress[hidden]{ display:none !important; }
+  .update-progress i{
+    display:block; height:100%; width:0%;
+    background:var(--ink); border-radius:999px; transition:width .25s ease;
+  }
   @media (prefers-color-scheme: dark){
     .modal{ background:rgba(0,0,0,.55); }
   }
@@ -670,6 +679,10 @@
     <h3 class="modal-title" id="updateTitle">发现新版本</h3>
     <p class="modal-sub" id="updateSub"></p>
     <p class="modal-msg" id="updateMsg"></p>
+    <div class="update-progress" id="updateProgress" hidden>
+      <i id="updateFill"></i>
+    </div>
+    <p class="modal-sub" id="updateStatus" hidden></p>
     <div class="modal-actions">
       <button class="btn-sm ghost" id="updateLater" type="button">稍后</button>
       <button class="btn-sm" id="updateNow" type="button">立即更新</button>
@@ -2154,8 +2167,60 @@ function showUpdateModal(info) {
   if (sub) sub.textContent = '更新不会影响你的词库和记录';
   if (msg) msg.textContent = info.notes || '建议更新到最新版本，体验更完整。';
   m.dataset.url = info.apkUrl || '';
+  m.dataset.urls = JSON.stringify(info.apkUrls || (info.apkUrl ? [info.apkUrl] : []));
   m.dataset.version = String(info.versionCode || 0);
   m.hidden = false;
+}
+
+async function doNativeUpdate(urls) {
+  const U = window.Capacitor.Plugins.Update;
+  const m = $('#updateModal');
+  const bar = $('#updateProgress');
+  const fill = $('#updateFill');
+  const status = $('#updateStatus');
+  const later = $('#updateLater');
+  const now = $('#updateNow');
+  const reset = () => {
+    if (bar) bar.hidden = true;
+    if (status) status.hidden = true;
+    if (fill) fill.style.width = '0%';
+    if (later) later.disabled = false;
+    if (now) now.disabled = false;
+  };
+  if (bar) bar.hidden = false;
+  if (status) { status.hidden = false; status.textContent = '正在下载 0%'; }
+  if (later) later.disabled = true;
+  if (now) now.disabled = true;
+  try {
+    await U.startDownload({ urls, name: 'suijichouqu-update.apk' });
+  } catch (e) {
+    reset();
+    toast('下载失败，请检查网络');
+    return;
+  }
+  const timer = setInterval(async () => {
+    try {
+      const p = await U.getProgress();
+      if (p.state === 'done') {
+        clearInterval(timer);
+        if (fill) fill.style.width = '100%';
+        if (status) status.textContent = '下载完成，正在安装…';
+        try { await U.install(); } catch (e) {}
+        setTimeout(() => { reset(); if (m) m.hidden = true; }, 700);
+      } else if (p.state === 'error') {
+        clearInterval(timer);
+        reset();
+        if (m) m.hidden = true;
+        toast('下载失败，请检查网络');
+      } else {
+        if (fill) fill.style.width = (p.percent || 0) + '%';
+        if (status) status.textContent = '正在下载 ' + (p.percent || 0) + '%';
+      }
+    } catch (e) {
+      clearInterval(timer);
+      reset();
+    }
+  }, 400);
 }
 async function fetchVersionInfo() {
   if (IS_NATIVE) {
@@ -2246,14 +2311,19 @@ if (updateNow) {
   updateNow.addEventListener('click', () => {
     const m = $('#updateModal');
     if (!m) return;
-    const url = m.dataset.url;
+    let urls = [];
+    try { urls = JSON.parse(m.dataset.urls || '[]'); } catch (e) { urls = []; }
+    if (!urls.length) { toast('下载地址还没配置'); return; }
+    if (IS_NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins.Update) {
+      doNativeUpdate(urls);
+      return;
+    }
     m.hidden = true;
-    if (!url) { toast('下载地址还没配置'); return; }
     if (IS_NATIVE) {
       const B = window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
-      if (B && B.open) { B.open({ url }); return; }
+      if (B && B.open) { B.open({ url: urls[0] }); return; }
     }
-    window.open(url, '_blank', 'noopener');
+    window.open(urls[0], '_blank', 'noopener');
   });
 }
 const updateModal = $('#updateModal');
