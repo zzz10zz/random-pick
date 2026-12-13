@@ -361,9 +361,11 @@
   @keyframes modalIn{
     from{ opacity:0; transform:translateY(8px) scale(.98); }
     to{ opacity:1; transform:none; }
-  }
-  .modal-msg{ margin:0 0 20px; font-size:14.5px; line-height:1.75; word-break:break-word; }
+  }  .modal-msg{ margin:0 0 20px; font-size:14.5px; line-height:1.75; word-break:break-word; }
+  .modal-title{ margin:0 0 8px; font-size:17px; font-weight:600; letter-spacing:.2px; }
+  .modal-sub{ margin:0 0 14px; font-size:12.5px; color:var(--ink3); }
   .modal-actions{ display:flex; justify-content:flex-end; gap:8px; }
+  .modal-actions .btn-sm:not(.ghost){ background:var(--ink); color:var(--bg); border-color:var(--ink); }
   @media (prefers-color-scheme: dark){
     .modal{ background:rgba(0,0,0,.55); }
   }
@@ -376,19 +378,6 @@
     box-shadow:0 8px 24px rgba(0,0,0,.18);
   }
   .toast.show{ opacity:1; transform:translate(-50%, 0); }
-
-  .update-bar{
-    position:fixed; left:50%; bottom:16px; transform:translateX(-50%);
-    display:flex; align-items:center; gap:10px; z-index:80;
-    background:var(--ink); color:var(--bg); font-size:13px; line-height:1.4;
-    padding:10px 12px 10px 16px; border-radius:14px;
-    max-width:min(560px, calc(100vw - 24px));
-    box-shadow:0 12px 30px rgba(0,0,0,.18);
-  }
-  .update-bar[hidden]{ display:none !important; }
-  .update-bar .btn-sm{ background:var(--bg); color:var(--ink); border-color:var(--bg); flex:0 0 auto; }
-  .update-bar .icon-btn{ color:var(--bg); opacity:.7; }
-  .update-bar .icon-btn:hover{ opacity:1; }
   .view[hidden]{ display:none !important; }
 
   @media (max-width:520px){
@@ -676,12 +665,16 @@
   </footer>
 </div>
 
-<div class="update-bar" id="updateBar" hidden>
-  <span class="grow" id="updateText">发现新版本</span>
-  <button class="btn-sm" id="updateGo" type="button">下载更新</button>
-  <button class="icon-btn" id="updateClose" type="button" aria-label="关闭">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-  </button>
+<div class="modal" id="updateModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="updateTitle">
+    <h3 class="modal-title" id="updateTitle">发现新版本</h3>
+    <p class="modal-sub" id="updateSub"></p>
+    <p class="modal-msg" id="updateMsg"></p>
+    <div class="modal-actions">
+      <button class="btn-sm ghost" id="updateLater" type="button">稍后</button>
+      <button class="btn-sm" id="updateNow" type="button">立即更新</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -2151,14 +2144,18 @@ function versionFromUrl() {
     return v ? parseVer(v) : null;
   } catch (e) { return null; }
 }
-function showUpdateBar(info) {
-  const bar = $('#updateBar');
-  if (!bar) return;
-  const text = $('#updateText');
-  if (text) text.textContent = '发现新版本 v' + (info.version || '') + (info.notes ? ' · ' + info.notes : '');
-  bar.dataset.url = info.apkUrl || '';
-  bar.dataset.version = String(info.versionCode || 0);
-  bar.hidden = false;
+function showUpdateModal(info) {
+  const m = $('#updateModal');
+  if (!m) return;
+  const title = $('#updateTitle');
+  const sub = $('#updateSub');
+  const msg = $('#updateMsg');
+  if (title) title.textContent = '发现新版本 v' + (info.version || '');
+  if (sub) sub.textContent = '更新不会影响你的词库和记录';
+  if (msg) msg.textContent = info.notes || '建议更新到最新版本，体验更完整。';
+  m.dataset.url = info.apkUrl || '';
+  m.dataset.version = String(info.versionCode || 0);
+  m.hidden = false;
 }
 async function fetchVersionInfo() {
   if (IS_NATIVE) {
@@ -2211,7 +2208,7 @@ async function checkUpdate(manual) {
   const latest = Number(info.versionCode) || 0;
   if (latest > st.installed) {
     if (st.dismissed === latest && !manual) return;
-    showUpdateBar(info);
+    showUpdateModal(info);
   } else if (manual) {
     toast('已是最新版本');
   }
@@ -2221,10 +2218,25 @@ const checkUpdateBtn = $('#checkUpdateBtn');
 if (checkUpdateBtn) {
   checkUpdateBtn.addEventListener('click', () => { checkUpdate(true); });
 }
-const updateGo = $('#updateGo');
-if (updateGo) {
-  updateGo.addEventListener('click', () => {
-    const url = $('#updateBar').dataset.url;
+const updateLater = $('#updateLater');
+if (updateLater) {
+  updateLater.addEventListener('click', () => {
+    const m = $('#updateModal');
+    if (!m) return;
+    m.hidden = true;
+    const st = readUpdate();
+    st.dismissed = Number(m.dataset.version || 0);
+    writeUpdate(st);
+    toast('已忽略这个版本');
+  });
+}
+const updateNow = $('#updateNow');
+if (updateNow) {
+  updateNow.addEventListener('click', () => {
+    const m = $('#updateModal');
+    if (!m) return;
+    const url = m.dataset.url;
+    m.hidden = true;
     if (!url) { toast('下载地址还没配置'); return; }
     if (IS_NATIVE) {
       const B = window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
@@ -2233,16 +2245,10 @@ if (updateGo) {
     window.open(url, '_blank', 'noopener');
   });
 }
-const updateClose = $('#updateClose');
-if (updateClose) {
-  updateClose.addEventListener('click', () => {
-    const bar = $('#updateBar');
-    if (!bar) return;
-    bar.hidden = true;
-    const st = readUpdate();
-    st.dismissed = Number(bar.dataset.version || 0);
-    writeUpdate(st);
-    toast('已忽略这个版本');
+const updateModal = $('#updateModal');
+if (updateModal) {
+  updateModal.addEventListener('click', (event) => {
+    if (event.target === updateModal && updateLater) updateLater.click();
   });
 }
 
