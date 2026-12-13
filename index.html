@@ -375,6 +375,17 @@
     display:block; height:100%; width:0%;
     background:var(--ink); border-radius:999px; transition:width .25s ease;
   }
+  .dl-chip{
+    position:fixed; right:16px; bottom:16px; z-index:75;
+    background:var(--surface); border:1px solid var(--line);
+    border-radius:999px; padding:8px 14px; font-size:12.5px; color:var(--ink2);
+    box-shadow:0 8px 24px rgba(0,0,0,.12); overflow:hidden;
+  }
+  .dl-chip[hidden]{ display:none !important; }
+  .dl-chip i{
+    position:absolute; left:0; bottom:0; height:2px; width:0%;
+    background:var(--ink); transition:width .25s ease;
+  }
   @media (prefers-color-scheme: dark){
     .modal{ background:rgba(0,0,0,.55); }
   }
@@ -688,6 +699,11 @@
       <button class="btn-sm" id="updateNow" type="button">立即更新</button>
     </div>
   </div>
+</div>
+
+<div class="dl-chip" id="dlChip" hidden>
+  <span id="dlChipText">下载更新 0%</span>
+  <i id="dlChipBar"></i>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -2175,26 +2191,17 @@ function showUpdateModal(info) {
 async function doNativeUpdate(urls) {
   const U = window.Capacitor.Plugins.Update;
   const m = $('#updateModal');
-  const bar = $('#updateProgress');
-  const fill = $('#updateFill');
-  const status = $('#updateStatus');
-  const later = $('#updateLater');
-  const now = $('#updateNow');
-  const reset = () => {
-    if (bar) bar.hidden = true;
-    if (status) status.hidden = true;
-    if (fill) fill.style.width = '0%';
-    if (later) later.disabled = false;
-    if (now) now.disabled = false;
-  };
-  if (bar) bar.hidden = false;
-  if (status) { status.hidden = false; status.textContent = '正在下载 0%'; }
-  if (later) later.disabled = true;
-  if (now) now.disabled = true;
+  const chip = $('#dlChip');
+  const chipText = $('#dlChipText');
+  const chipBar = $('#dlChipBar');
+  if (m) m.hidden = true;
+  if (chip) chip.hidden = false;
+  if (chipText) chipText.textContent = '下载更新 0%';
+  if (chipBar) chipBar.style.width = '0%';
   try {
     await U.startDownload({ urls, name: 'suijichouqu-update.apk' });
   } catch (e) {
-    reset();
+    if (chip) chip.hidden = true;
     toast('下载失败，请检查网络');
     return;
   }
@@ -2203,22 +2210,31 @@ async function doNativeUpdate(urls) {
       const p = await U.getProgress();
       if (p.state === 'done') {
         clearInterval(timer);
-        if (fill) fill.style.width = '100%';
-        if (status) status.textContent = '下载完成，正在安装…';
-        try { await U.install(); } catch (e) {}
-        setTimeout(() => { reset(); if (m) m.hidden = true; }, 700);
+        if (chipText) chipText.textContent = '下载完成，点此安装';
+        if (chipBar) chipBar.style.width = '100%';
+        try {
+          await U.install();
+          if (chip) chip.hidden = true;
+        } catch (e) {
+          const msg = (e && e.message) || '';
+          if (msg.indexOf('permission') !== -1) {
+            toast('请在设置里允许「安装未知应用」，再点一次');
+          } else {
+            toast('安装失败：' + msg);
+          }
+        }
       } else if (p.state === 'error') {
         clearInterval(timer);
-        reset();
-        if (m) m.hidden = true;
+        if (chip) chip.hidden = true;
         toast('下载失败，请检查网络');
       } else {
-        if (fill) fill.style.width = (p.percent || 0) + '%';
-        if (status) status.textContent = '正在下载 ' + (p.percent || 0) + '%';
+        const pct = p.percent || 0;
+        if (chipText) chipText.textContent = '下载更新 ' + pct + '%';
+        if (chipBar) chipBar.style.width = pct + '%';
       }
     } catch (e) {
       clearInterval(timer);
-      reset();
+      if (chip) chip.hidden = true;
     }
   }, 400);
 }
@@ -2330,6 +2346,18 @@ const updateModal = $('#updateModal');
 if (updateModal) {
   updateModal.addEventListener('click', (event) => {
     if (event.target === updateModal && updateLater) updateLater.click();
+  });
+}
+const dlChip = $('#dlChip');
+if (dlChip) {
+  dlChip.addEventListener('click', async () => {
+    if (!IS_NATIVE || !window.Capacitor.Plugins || !window.Capacitor.Plugins.Update) return;
+    try {
+      await window.Capacitor.Plugins.Update.install();
+      dlChip.hidden = true;
+    } catch (e) {
+      toast('安装失败：' + ((e && e.message) || '请重试'));
+    }
   });
 }
 
