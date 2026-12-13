@@ -1,11 +1,11 @@
 {
-  "version": "2.0.9",
-  "versionCode": 11,
-  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.0.9/suijichouqu-v2.0.9.apk",
+  "version": "2.1.0",
+  "versionCode": 12,
+  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.0/suijichouqu-v2.1.0.apk",
   "apkUrls": [
-    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.0.9/suijichouqu-v2.0.9.apk",
-    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.0.9/suijichouqu-v2.0.9.apk",
-    "https://github.com/zzz10zz/random-pick/releases/download/v2.0.9/suijichouqu-v2.0.9.apk"
+    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.0/suijichouqu-v2.1.0.apk",
+    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.0/suijichouqu-v2.1.0.apk",
+    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.0/suijichouqu-v2.1.0.apk"
   ],
-  "notes": "新增量词设置：可自定义个/本/件等，留空则不显示。"
+  "notes": "导出可选内容：全部套/当前套，词库和设置、抽取记录分开选。"
 }

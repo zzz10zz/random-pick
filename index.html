@@ -386,6 +386,9 @@
     position:absolute; left:0; bottom:0; height:2px; width:0%;
     background:var(--ink); transition:width .25s ease;
   }
+  .check{ display:flex; align-items:center; gap:8px; font-size:14px; margin:0 0 10px; cursor:pointer; }
+  .check input{ width:16px; height:16px; accent-color:var(--ink); }
+  .export-scope{ display:flex; gap:18px; margin:0 0 12px; }
   @media (prefers-color-scheme: dark){
     .modal{ background:rgba(0,0,0,.55); }
   }
@@ -666,7 +669,7 @@
     <section class="block">
       <div class="block-head"><h3>数据</h3></div>
       <div class="row" style="flex-wrap:wrap; gap:8px;">
-        <button class="btn-sm ghost" id="exportBtn2" type="button">导出全部备份（JSON）</button>
+        <button class="btn-sm ghost" id="exportBtn2" type="button">导出备份（JSON）</button>
         <button class="btn-sm ghost" id="importBtn2" type="button">导入全部备份</button>
         <button class="btn-sm ghost danger" id="clearAll" type="button">清空全部数据</button>
       </div>
@@ -705,6 +708,23 @@
     <div class="modal-actions">
       <button class="btn-sm ghost" id="updateLater" type="button">稍后</button>
       <button class="btn-sm" id="updateNow" type="button">立即更新</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="exportModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+    <h3 class="modal-title" id="exportTitle">导出备份</h3>
+    <p class="modal-sub">词库和设置是一套的，会一起导出；也可以只导出抽取记录。</p>
+    <div class="export-scope">
+      <label class="check"><input type="radio" name="expScope" value="all" checked> 全部套</label>
+      <label class="check" id="expCurrentWrap"><input type="radio" name="expScope" value="current"> 只导出当前套</label>
+    </div>
+    <label class="check"><input type="checkbox" id="expWords" checked> 词库和设置</label>
+    <label class="check"><input type="checkbox" id="expHistory" checked> 抽取记录</label>
+    <div class="modal-actions">
+      <button class="btn-sm ghost" id="expCancel" type="button">取消</button>
+      <button class="btn-sm" id="expOk" type="button">导出</button>
     </div>
   </div>
 </div>
@@ -2098,20 +2118,70 @@ $$('[data-decay]').forEach((b) => b.addEventListener('click', () => {
 }));
 
 /* ══════════════ 备份 / 清空 ══════════════ */
-function exportData() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+function downloadJson(data, name) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  const d = new Date();
   a.href = url;
-  a.download = `随机抽取-备份-${FW.dayLabel(d)}.json`;
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function openExportModal() {
+  const m = $('#exportModal');
+  if (!m) return;
+  document.querySelectorAll('input[name="expScope"]').forEach((el) => { el.checked = el.value === 'all'; });
+  const wrap = $('#expCurrentWrap');
+  if (wrap) wrap.hidden = state.sets.length < 2;
+  const h = $('#expHistory');
+  if (h) h.checked = true;
+  m.hidden = false;
+}
+
+function closeExportModal() {
+  const m = $('#exportModal');
+  if (m) m.hidden = true;
+}
+
+function exportSelected() {
+  const scopeEl = document.querySelector('input[name="expScope"]:checked');
+  const scope = scopeEl ? scopeEl.value : 'all';
+  const withWords = $('#expWords') ? $('#expWords').checked : true;
+  const withHistory = $('#expHistory') ? $('#expHistory').checked : true;
+  if (!withWords && !withHistory) {
+    toast('至少选一样再导出');
+    return;
+  }
+  const sets = scope === 'current' ? [curSet()] : state.sets;
+  const data = {
+    version: 2,
+    partial: true,
+    sections: { words: withWords, history: withHistory },
+    hasHistory: withHistory,
+    activeSetId: scope === 'current' ? curSet().id : state.activeSetId,
+    app: state.app,
+    sets: sets.map((s) => ({
+      ...s,
+      words: withWords ? s.words : [],
+      history: withHistory ? s.history : [],
+    })),
+  };
+  downloadJson(data, `随机抽取-备份-${FW.dayLabel(new Date())}.json`);
+  closeExportModal();
   toast('已导出备份');
 }
-$('#exportBtn2').addEventListener('click', exportData);
+
+$('#exportBtn2').addEventListener('click', openExportModal);
+$('#expCancel').addEventListener('click', closeExportModal);
+$('#expOk').addEventListener('click', exportSelected);
+if ($('#exportModal')) {
+  $('#exportModal').addEventListener('click', (event) => {
+    if (event.target === $('#exportModal')) closeExportModal();
+  });
+}
 
 function triggerImport() { $('#importFile').click(); }
 $('#importBtn2').addEventListener('click', triggerImport);
@@ -2120,12 +2190,50 @@ $('#importFile').addEventListener('change', async (e) => {
   e.target.value = '';
   if (!file) return;
   try {
-    const text = await file.text();
-    const next = FW.normalize(JSON.parse(text));
-    const unit = next.settings.unitName || FW.DEFAULT_SETTINGS.unitName;
-    if (!next.words.length && !next.history.length) { toast('这个文件里没有可用的内容'); return; }
-    askConfirm(`导入 ${next.words.length} ${measureName()}${unit}、${next.history.length} 条记录，覆盖当前全部数据？`, () => {
-      state = next;
+    const raw = JSON.parse(await file.text());
+    const incoming = FW.normalize(raw);
+    const partial = raw && raw.partial === true;
+    const totalWords = incoming.sets.reduce((n, s) => n + s.words.length, 0);
+    if (!totalWords && !incoming.sets.some((s) => s.history.length)) {
+      toast('这个文件里没有可用的内容');
+      return;
+    }
+    const unit = incoming.settings.unitName || FW.DEFAULT_SETTINGS.unitName;
+    const partNames = [];
+    const hasWordsPart = !raw || !raw.sections || raw.sections.words !== false;
+    const hasHistoryPart = raw && raw.sections ? raw.sections.history !== false : (raw ? raw.hasHistory !== false : true);
+    if (hasWordsPart) partNames.push('词库和设置');
+    if (hasHistoryPart) partNames.push('抽取记录');
+    const msg = partial
+      ? `导入 ${incoming.sets.length} 套的${partNames.join('、')}，覆盖对应内容？`
+      : `导入 ${incoming.sets.length} 套、${totalWords} ${measureName()}${unit}，覆盖当前全部数据？`;
+    askConfirm(msg, () => {
+      if (!partial) {
+        state = incoming;
+      } else {
+        const hasHistory = raw.hasHistory !== false;
+        const sec = (raw && raw.sections) || { words: true, history: hasHistory };
+        const byId = new Map(state.sets.map((s) => [s.id, s]));
+        incoming.sets.forEach((s) => {
+          const cur = byId.get(s.id);
+          if (!sec.words) {
+            if (cur && sec.history) cur.history = s.history;
+            return;
+          }
+          if (cur) {
+            cur.words = s.words;
+            cur.settings = s.settings;
+            cur.drawn = s.drawn;
+            cur.drawnPeriod = s.drawnPeriod;
+            cur.name = s.name;
+            cur.poolName = s.poolName;
+            if (sec.history) cur.history = s.history;
+          } else {
+            state.sets.push(s);
+          }
+        });
+        if (!state.sets.some((s) => s.id === state.activeSetId)) state.activeSetId = state.sets[0].id;
+      }
       linkActiveSet();
       lastPicked = [];
       histView = { key: null, page: 0 };
