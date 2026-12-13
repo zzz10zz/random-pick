@@ -1,11 +1,11 @@
 {
-  "version": "2.1.10",
-  "versionCode": 22,
-  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.10/suijichouqu-v2.1.10.apk",
+  "version": "2.1.11",
+  "versionCode": 23,
+  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.11/suijichouqu-v2.1.11.apk",
   "apkUrls": [
-    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.10/suijichouqu-v2.1.10.apk",
-    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.10/suijichouqu-v2.1.10.apk",
-    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.10/suijichouqu-v2.1.10.apk"
+    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.11/suijichouqu-v2.1.11.apk",
+    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.11/suijichouqu-v2.1.11.apk",
+    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.11/suijichouqu-v2.1.11.apk"
   ],
-  "notes": "批量禁用/删除、记录单条与批量删除、说明书更新（含网页版链接）。"
+  "notes": "说明入口移到顶部；套列表可拖动排序；套切换可横向滑动；批量操作先选后确认。"
 }
