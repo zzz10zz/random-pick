@@ -1,11 +1,11 @@
 {
-  "version": "2.1.13",
-  "versionCode": 25,
-  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.13/suijichouqu-v2.1.13.apk",
+  "version": "2.1.14",
+  "versionCode": 26,
+  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.14/suijichouqu-v2.1.14.apk",
   "apkUrls": [
-    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.13/suijichouqu-v2.1.13.apk",
-    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.13/suijichouqu-v2.1.13.apk",
-    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.13/suijichouqu-v2.1.13.apk"
+    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.14/suijichouqu-v2.1.14.apk",
+    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.14/suijichouqu-v2.1.14.apk",
+    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.14/suijichouqu-v2.1.14.apk"
   ],
-  "notes": "移除后台保留；删除按钮黑白统一；批量确认显示数量；拖动自动滚动；弹窗加关闭；概率条按占比。"
+  "notes": "顶部方案条与列表拖动改为跟手浮层，可拖到屏幕外并自动滚动；批量按钮统一、勾选数量实时显示。"
 }

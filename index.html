@@ -429,9 +429,13 @@
   .sets-row .grow{ min-width:0; }
   .sets-row .setmg-main{ flex:1; min-width:0; }
   .batch-bar .linkbtn{ font-size:14px; padding:8px 14px; border:1px solid var(--line); border-radius:999px; }
-  .batch-bar .linkbtn.danger{ color:var(--ink); border-color:var(--line); }
+  .batch-bar .linkbtn{ color:var(--ink3); }
+  .batch-bar .linkbtn.danger{ color:var(--ink3); border-color:var(--line); }
+  #wordsModeConfirm{ border:1px solid var(--ink); border-radius:999px; padding:8px 20px; font-size:14px; background:var(--surface); color:var(--ink); }
   .batch-bar .btn-sm{ font-size:14px; padding:8px 20px; }
   body.no-scroll{ overflow:hidden; }
+  .set-clone{ background:var(--surface); border:1px solid var(--line); border-radius:999px; box-shadow:0 14px 32px rgba(0,0,0,.2); opacity:.96; z-index:200; pointer-events:none; }
+  .sets-clone{ background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:0 16px 40px rgba(0,0,0,.2); opacity:.96; z-index:200; display:flex; align-items:center; gap:10px; padding:10px 12px; }
   input[type="checkbox"]{ accent-color:var(--ink); }
   .modal-card{ position:relative; }
   .modal-x{ position:absolute; top:8px; right:10px; border:none; background:none; font-size:20px; line-height:1; color:var(--ink3); cursor:pointer; padding:4px; }
@@ -1608,6 +1612,19 @@ function measureName() {
   return typeof m === 'string' ? m : FW.DEFAULT_SETTINGS.measureWord;
 }
 
+function updateWordsBatchUI() {
+  const modeConfirm = $('#wordsModeConfirm');
+  if (modeConfirm) modeConfirm.textContent = (wordsMode === 'disable' ? '确认禁用' : '确认删除') + (wordsSel.size ? ` (${wordsSel.size})` : '');
+  const selectAllBtn = $('#wordsSelectAll');
+  if (selectAllBtn) {
+    const boxes = Array.from(document.querySelectorAll('#wordList [data-wordcheck]'));
+    const checked = boxes.filter((b) => b.checked).length;
+    selectAllBtn.textContent = boxes.length && checked === boxes.length ? '取消全选' : '全选本页';
+  }
+  const selCountEl = $('#wordsSelCount');
+  if (selCountEl) selCountEl.textContent = wordsSel.size ? `已选 ${wordsSel.size}` : '';
+}
+
 function renderWords() {
   syncDrawn();
   const box = $('#wordList');
@@ -1641,14 +1658,7 @@ function renderWords() {
   if (batchEl) batchEl.style.display = list.length && !wordsMode ? 'flex' : 'none';
   const modeEl = $('#wordsModeBar');
   if (modeEl) modeEl.style.display = list.length && wordsMode ? 'flex' : 'none';
-  const modeConfirm = $('#wordsModeConfirm');
-  if (modeConfirm) modeConfirm.textContent = (wordsMode === 'disable' ? '确认禁用' : '确认删除') + (wordsSel.size ? ` (${wordsSel.size})` : '');
-  const selectAllBtn = $('#wordsSelectAll');
-  if (selectAllBtn) {
-    const boxes = Array.from(document.querySelectorAll('#wordList [data-wordcheck]'));
-    const checked = boxes.filter((b) => b.checked).length;
-    selectAllBtn.textContent = boxes.length && checked === boxes.length ? '取消全选' : '全选本页';
-  }
+  updateWordsBatchUI();
   const selCountEl = $('#wordsSelCount');
   if (selCountEl) selCountEl.textContent = wordsSel.size ? `已选 ${wordsSel.size}` : '';
 
@@ -1876,79 +1886,81 @@ function setupSetsDrag() {
   if (!list) return;
   let timer = null;
   let dragEl = null;
+  let clone = null;
   let startY = 0;
+  let pointerY = 0;
+  let top0 = 0;
   let dragging = false;
+  let raf = null;
   let suppressClick = false;
-  const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+
+  const stopLoop = () => { if (raf) { cancelAnimationFrame(raf); raf = null; } };
+
+  function step() {
+    if (!dragging || !clone) return;
+    const rect = list.getBoundingClientRect();
+    if (pointerY < rect.top + 48) list.scrollTop -= 14;
+    else if (pointerY > rect.bottom - 48) list.scrollTop += 14;
+    clone.style.top = (top0 + (pointerY - startY)) + 'px';
+    const rows = Array.from(list.querySelectorAll('.sets-row')).filter((r) => r !== dragEl);
+    let target = null;
+    for (const r of rows) {
+      const rr = r.getBoundingClientRect();
+      if (pointerY < rr.top + rr.height / 2) { target = r; break; }
+    }
+    if (target) { if (dragEl.nextElementSibling !== target) list.insertBefore(dragEl, target); }
+    else list.appendChild(dragEl);
+    raf = requestAnimationFrame(step);
+  }
 
   list.addEventListener('pointerdown', (e) => {
     if (e.target.closest && e.target.closest('input,button')) return;
     const row = e.target.closest ? e.target.closest('.sets-row') : null;
     if (!row) return;
     startY = e.clientY;
-    cancel();
+    pointerY = e.clientY;
+    if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
       timer = null;
       dragging = true;
       dragEl = row;
-      row.classList.add('dragging');
+      const r = row.getBoundingClientRect();
+      top0 = r.top;
+      clone = row.cloneNode(true);
+      clone.classList.add('sets-clone');
+      clone.style.position = 'fixed';
+      clone.style.left = r.left + 'px';
+      clone.style.top = r.top + 'px';
+      clone.style.width = r.width + 'px';
+      document.body.appendChild(clone);
+      row.style.visibility = 'hidden';
       try { row.setPointerCapture(e.pointerId); } catch (err) {}
       if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
+      raf = requestAnimationFrame(step);
     }, 220);
   });
 
   list.addEventListener('pointermove', (e) => {
     if (!dragging) {
-      if (timer && Math.abs(e.clientY - startY) > 8) cancel();
+      if (timer && Math.abs(e.clientY - startY) > 8) { clearTimeout(timer); timer = null; }
       return;
     }
     e.preventDefault();
-    const listRect = list.getBoundingClientRect();
-    if (e.clientY < listRect.top + 44) list.scrollTop -= 14;
-    else if (e.clientY > listRect.bottom - 44) list.scrollTop += 14;
-    dragEl.style.transform = 'translateY(' + (e.clientY - startY) + 'px)';
-    const rows = Array.from(list.querySelectorAll('.sets-row')).filter((r) => r !== dragEl);
-    const prev = new Map();
-    list.querySelectorAll('.sets-row').forEach((r) => prev.set(r, r.getBoundingClientRect()));
-    const before = dragEl.getBoundingClientRect();
-    let placed = false;
-    for (const r of rows) {
-      const rect = r.getBoundingClientRect();
-      if (e.clientY < rect.top + rect.height / 2) {
-        if (dragEl.nextElementSibling !== r) list.insertBefore(dragEl, r);
-        placed = true;
-        break;
-      }
-    }
-    if (!placed) list.appendChild(dragEl);
-    const after = dragEl.getBoundingClientRect();
-    startY += after.top - before.top;
-    dragEl.style.transform = 'translateY(' + (e.clientY - startY) + 'px)';
-    list.querySelectorAll('.sets-row').forEach((el) => {
-      if (el === dragEl) return;
-      const b = prev.get(el);
-      if (!b) return;
-      const a = el.getBoundingClientRect();
-      const dy = b.top - a.top;
-      if (Math.abs(dy) > 1) {
-        el.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
-      }
-    });
+    pointerY = e.clientY;
   });
 
   const finish = () => {
-    cancel();
+    if (timer) { clearTimeout(timer); timer = null; }
     if (!dragging) return;
     dragging = false;
     suppressClick = true;
-    if (dragEl) {
-      dragEl.classList.remove('dragging');
-      dragEl.style.transform = '';
-    }
+    stopLoop();
+    if (clone) { clone.remove(); clone = null; }
+    if (dragEl) { dragEl.style.visibility = ''; }
     const ids = Array.from(list.querySelectorAll('.sets-row')).map((r) => r.dataset.mgid);
+    dragEl = null;
     const map = new Map(state.sets.map((s) => [s.id, s]));
     const next = ids.map((id) => map.get(id)).filter(Boolean);
-    dragEl = null;
     if (next.length === state.sets.length) {
       const changed = next.some((s, i) => s.id !== state.sets[i].id);
       if (changed) { state.sets = next; save(); renderSets(); renderSetManager(); toast('顺序已更新'); }
@@ -1959,9 +1971,7 @@ function setupSetsDrag() {
   list.addEventListener('click', (e) => {
     if (suppressClick) { suppressClick = false; e.stopPropagation(); e.preventDefault(); }
   }, true);
-  document.addEventListener('touchmove', (ev) => {
-    if (dragging) ev.preventDefault();
-  }, { passive: false });
+  document.addEventListener('touchmove', (ev) => { if (dragging) ev.preventDefault(); }, { passive: false });
 }
 
 /* 长按拖动，调整套的排列顺序 */
@@ -1970,14 +1980,34 @@ function setupSetDrag() {
   if (!bar) return;
   let timer = null;
   let dragEl = null;
+  let clone = null;
   let startX = 0;
   let startY = 0;
+  let pointerX = 0;
+  let left0 = 0;
   let dragging = false;
+  let raf = null;
   let suppressClick = false;
 
-  const cancelTimer = () => {
-    if (timer) { clearTimeout(timer); timer = null; }
-  };
+  const stopLoop = () => { if (raf) { cancelAnimationFrame(raf); raf = null; } };
+
+  function step() {
+    if (!dragging || !clone) return;
+    const scroll = bar.querySelector('.setbar-scroll') || bar;
+    const rect = scroll.getBoundingClientRect();
+    if (pointerX < rect.left + 44) scroll.scrollLeft -= 14;
+    else if (pointerX > rect.right - 44) scroll.scrollLeft += 14;
+    clone.style.left = (left0 + (pointerX - startX)) + 'px';
+    const chips = Array.from(scroll.querySelectorAll('.set-chip')).filter((c) => c !== dragEl && !c.classList.contains('set-add'));
+    let target = null;
+    for (const c of chips) {
+      const rr = c.getBoundingClientRect();
+      if (pointerX < rr.left + rr.width / 2) { target = c; break; }
+    }
+    if (target) { if (dragEl.nextElementSibling !== target) scroll.insertBefore(dragEl, target); }
+    else scroll.appendChild(dragEl);
+    raf = requestAnimationFrame(step);
+  }
 
   bar.addEventListener('pointerdown', (e) => {
     const chip = e.target.closest ? e.target.closest('.set-chip') : null;
@@ -1985,94 +2015,69 @@ function setupSetDrag() {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     startX = e.clientX;
     startY = e.clientY;
-    cancelTimer();
+    pointerX = e.clientX;
+    if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
       timer = null;
       dragging = true;
       dragEl = chip;
-      chip.classList.add('dragging');
+      const r = chip.getBoundingClientRect();
+      left0 = r.left;
+      clone = chip.cloneNode(true);
+      clone.classList.add('set-clone');
+      clone.style.position = 'fixed';
+      clone.style.left = r.left + 'px';
+      clone.style.top = r.top + 'px';
+      clone.style.width = r.width + 'px';
+      clone.style.height = r.height + 'px';
+      document.body.appendChild(clone);
+      chip.style.visibility = 'hidden';
       try { chip.setPointerCapture(e.pointerId); } catch (err) {}
       if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
-    }, 300);
+      raf = requestAnimationFrame(step);
+    }, 220);
   });
 
   bar.addEventListener('pointermove', (e) => {
     if (!dragging) {
-      if (timer && (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8)) cancelTimer();
+      if (timer && (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8)) {
+        clearTimeout(timer);
+        timer = null;
+      }
       return;
     }
     e.preventDefault();
-    const scroll = bar.querySelector('.setbar-scroll') || bar;
-    dragEl.style.transform = 'translateX(' + (e.clientX - startX) + 'px) scale(1.06)';
-    const chips = Array.from(scroll.querySelectorAll('.set-chip')).filter((c) => c !== dragEl);
-    const prev = new Map();
-    scroll.querySelectorAll('.set-chip').forEach((c) => prev.set(c, c.getBoundingClientRect()));
-    const before = dragEl.getBoundingClientRect();
-    let placed = false;
-    for (const c of chips) {
-      const r = c.getBoundingClientRect();
-      if (e.clientX < r.left + r.width / 2) {
-        if (dragEl.nextElementSibling !== c) scroll.insertBefore(dragEl, c);
-        placed = true;
-        break;
-      }
-    }
-    if (!placed) scroll.appendChild(dragEl);
-    const after = dragEl.getBoundingClientRect();
-    startX += after.left - before.left;
-    dragEl.style.transform = 'translateX(' + (e.clientX - startX) + 'px) scale(1.06)';
-    scroll.querySelectorAll('.set-chip').forEach((el) => {
-      if (el === dragEl) return;
-      const b = prev.get(el);
-      if (!b) return;
-      const a = el.getBoundingClientRect();
-      const dx = b.left - a.left;
-      if (Math.abs(dx) > 1) {
-        el.animate([{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
-      }
-    });
+    pointerX = e.clientX;
   });
 
   const finish = () => {
-    cancelTimer();
+    if (timer) { clearTimeout(timer); timer = null; }
     if (!dragging) return;
     dragging = false;
     suppressClick = true;
-    if (dragEl) {
-      dragEl.classList.remove('dragging');
-      dragEl.style.transform = '';
-    }
+    stopLoop();
+    if (clone) { clone.remove(); clone = null; }
+    if (dragEl) dragEl.style.visibility = '';
     const scroll = bar.querySelector('.setbar-scroll') || bar;
-    const ids = Array.from(scroll.querySelectorAll('.set-chip')).map((c) => c.dataset.setid);
+    const ids = Array.from(scroll.querySelectorAll('.set-chip'))
+      .filter((c) => !c.classList.contains('set-add'))
+      .map((c) => c.dataset.setid);
+    dragEl = null;
     const map = new Map(state.sets.map((s) => [s.id, s]));
     const next = ids.map((id) => map.get(id)).filter(Boolean);
-    dragEl = null;
     if (next.length === state.sets.length) {
       const changed = next.some((s, i) => s.id !== state.sets[i].id);
-      if (changed) {
-        state.sets = next;
-        save();
-        renderAll();
-        toast('顺序已更新');
-      }
+      if (changed) { state.sets = next; save(); renderAll(); toast('顺序已更新'); }
     }
   };
   bar.addEventListener('pointerup', finish);
   bar.addEventListener('pointercancel', finish);
   bar.addEventListener('click', (e) => {
-    if (suppressClick) {
-      suppressClick = false;
-      e.stopPropagation();
-      e.preventDefault();
-    }
+    if (suppressClick) { suppressClick = false; e.stopPropagation(); e.preventDefault(); }
   }, true);
-  document.addEventListener('touchmove', (ev) => {
-    if (dragging) ev.preventDefault();
-  }, { passive: false });
-  bar.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('touchmove', (ev) => { if (dragging) ev.preventDefault(); }, { passive: false });
 }
 
-/* ══════════════ 视图切换 ══════════════ */
 function showView(name) {
   $$('.view').forEach((v) => { v.hidden = v.id !== 'view-' + name; });
   $$('.nav button').forEach((b) => b.setAttribute('aria-selected', String(b.id === 'tab-' + name)));
@@ -2198,8 +2203,7 @@ $('#wordList').addEventListener('change', (e) => {
   if (!cb || !cb.dataset || !cb.dataset.wordcheck) return;
   if (cb.checked) wordsSel.add(cb.dataset.wordcheck);
   else wordsSel.delete(cb.dataset.wordcheck);
-  const c = $('#wordsSelCount');
-  if (c) c.textContent = wordsSel.size ? `已选 ${wordsSel.size}` : '';
+  updateWordsBatchUI();
 });
 
 if ($('#wordsBatch')) {
