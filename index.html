@@ -1903,7 +1903,7 @@ function setupSetDrag() {
       document.body.appendChild(clone);
       chip.style.visibility = 'hidden';
       try { chip.setPointerCapture(e.pointerId); } catch (err) {}
-      if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
       raf = requestAnimationFrame(step);
     }, 260);
   });
