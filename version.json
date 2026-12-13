@@ -1,11 +1,11 @@
 {
-  "version": "2.1.5",
-  "versionCode": 17,
-  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.5/suijichouqu-v2.1.5.apk",
+  "version": "2.1.7",
+  "versionCode": 19,
+  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.7/suijichouqu-v2.1.7.apk",
   "apkUrls": [
-    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.5/suijichouqu-v2.1.5.apk",
-    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.5/suijichouqu-v2.1.5.apk",
-    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.5/suijichouqu-v2.1.5.apk"
+    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.7/suijichouqu-v2.1.7.apk",
+    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.7/suijichouqu-v2.1.7.apk",
+    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.7/suijichouqu-v2.1.7.apk"
   ],
-  "notes": "修复 App 内标题问号不显示。"
+  "notes": "新增首次使用说明；更新保留所有词库、记录和每套设置。"
 }

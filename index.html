@@ -392,9 +392,17 @@
   .check{ display:flex; align-items:center; gap:8px; font-size:14px; margin:0 0 10px; cursor:pointer; }
   .check input{ width:16px; height:16px; accent-color:var(--ink); }
   .export-scope{ display:flex; gap:18px; margin:0 0 12px; }
+  .guide-card{ max-height:82vh; display:flex; flex-direction:column; }
+  .guide-body{ overflow:auto; font-size:14px; line-height:1.8; color:var(--ink2); margin:0 0 16px; }
+  .guide-body p{ margin:0 0 10px; }
+  .guide-body ul{ margin:0 0 10px; padding-left:20px; }
+  .guide-body li{ margin:0 0 6px; }
+  .guide-tip{ color:var(--ink3); font-size:12.5px; }
   .exit-ctl{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
   .exit-presets{ display:flex; gap:6px; }
   .exit-presets .chip.is-on{ background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .set-chip{ touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  .set-chip.dragging{ transform:scale(1.06); box-shadow:0 10px 26px rgba(0,0,0,.18); z-index:3; opacity:.92; }
   @media (prefers-color-scheme: dark){
     .modal{ background:rgba(0,0,0,.55); }
   }
@@ -501,6 +509,16 @@
 
   <!-- ══ 设置 ══ -->
   <main class="view" id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+    <section class="block" style="margin-top:0">
+      <div class="setrow">
+        <div>
+          <div class="set-label">使用说明</div>
+          <div class="set-desc">第一次打开会自动显示，这里可以再看。</div>
+        </div>
+        <button class="linkbtn" id="guideBtn" type="button">查看</button>
+      </div>
+    </section>
+
     <section class="block" style="margin-top:0">
       <div class="block-head"><h3>当前这套</h3></div>
       <div class="card">
@@ -765,6 +783,29 @@
 <div class="dl-chip" id="dlChip" hidden>
   <span id="dlChipText">下载更新 0%</span>
   <i id="dlChipBar"></i>
+</div>
+
+<div class="modal" id="guideModal" hidden>
+  <div class="modal-card guide-card" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <h3 class="modal-title" id="guideTitle">欢迎使用「随机抽取」</h3>
+    <div class="guide-body">
+      <p><b>做什么的</b>：把难选的事交给它，随机抽一个。</p>
+      <ul>
+        <li><b>添加内容</b>：在词库页输入名称，可加一行灰色详情。</li>
+        <li><b>抽取</b>：回抽取页点「抽取」，结果会记在下面。</li>
+        <li><b>多套</b>：顶部「＋」新建一套，长按套名可拖动排序。</li>
+        <li><b>规则</b>：设置里可开「抽过不再抽」「抽多降概率」或固定平均。</li>
+        <li><b>管理词库</b>：分页、搜索、编辑、禁用某个不参与抽取。</li>
+        <li><b>记录</b>：按天分组，可翻页查看，也能导出备份。</li>
+        <li><b>个性化</b>：标题、单位、量词都能改。</li>
+        <li><b>App</b>：发现新版本会弹窗提示，更新在应用内下载。</li>
+      </ul>
+      <p class="guide-tip">数据只存在本机，换设备或清缓存前记得导出备份。</p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-sm" id="guideDone" type="button">开始使用</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1711,6 +1752,95 @@ function renderAll() {
   renderSettings();
 }
 
+/* 长按拖动，调整套的排列顺序 */
+function setupSetDrag() {
+  const bar = $('#setBar');
+  if (!bar) return;
+  let timer = null;
+  let dragEl = null;
+  let startX = 0;
+  let startY = 0;
+  let dragging = false;
+  let suppressClick = false;
+
+  const cancelTimer = () => {
+    if (timer) { clearTimeout(timer); timer = null; }
+  };
+
+  bar.addEventListener('pointerdown', (e) => {
+    const chip = e.target.closest ? e.target.closest('.set-chip') : null;
+    if (!chip || chip.classList.contains('set-add')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    startX = e.clientX;
+    startY = e.clientY;
+    cancelTimer();
+    timer = setTimeout(() => {
+      timer = null;
+      dragging = true;
+      dragEl = chip;
+      chip.classList.add('dragging');
+      try { chip.setPointerCapture(e.pointerId); } catch (err) {}
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
+    }, 420);
+  });
+
+  bar.addEventListener('pointermove', (e) => {
+    if (!dragging) {
+      if (timer && (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8)) cancelTimer();
+      return;
+    }
+    e.preventDefault();
+    const chips = Array.from(bar.querySelectorAll('.set-chip')).filter((c) => c !== dragEl && !c.classList.contains('set-add'));
+    const addBtn = bar.querySelector('.set-add');
+    let placed = false;
+    for (const c of chips) {
+      const r = c.getBoundingClientRect();
+      if (e.clientX < r.left + r.width / 2) {
+        if (dragEl.nextElementSibling !== c) bar.insertBefore(dragEl, c);
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      if (addBtn) bar.insertBefore(dragEl, addBtn);
+      else bar.appendChild(dragEl);
+    }
+  });
+
+  const finish = () => {
+    cancelTimer();
+    if (!dragging) return;
+    dragging = false;
+    suppressClick = true;
+    if (dragEl) dragEl.classList.remove('dragging');
+    const ids = Array.from(bar.querySelectorAll('.set-chip'))
+      .filter((c) => !c.classList.contains('set-add'))
+      .map((c) => c.dataset.setid);
+    const map = new Map(state.sets.map((s) => [s.id, s]));
+    const next = ids.map((id) => map.get(id)).filter(Boolean);
+    dragEl = null;
+    if (next.length === state.sets.length) {
+      const changed = next.some((s, i) => s.id !== state.sets[i].id);
+      if (changed) {
+        state.sets = next;
+        save();
+        renderSets();
+        toast('顺序已更新');
+      }
+    }
+  };
+  bar.addEventListener('pointerup', finish);
+  bar.addEventListener('pointercancel', finish);
+  bar.addEventListener('click', (e) => {
+    if (suppressClick) {
+      suppressClick = false;
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }, true);
+  bar.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
 /* ══════════════ 视图切换 ══════════════ */
 function showView(name) {
   $$('.view').forEach((v) => { v.hidden = v.id !== 'view-' + name; });
@@ -2341,6 +2471,7 @@ $('#clearAll').addEventListener('click', () => {
 const initial = (location.hash || '').replace('#', '');
 showView(['draw', 'words', 'settings'].includes(initial) ? initial : 'draw');
 bindHistoryEvents();
+if ($('#setBar')) setupSetDrag();
 renderAll();
 save({ silent: true }); // 首次打开时把初始状态落盘
 $('#savedAt').textContent = '已保存 ' + FW.clockLabel(new Date()) + ' · 实时保存';
@@ -2395,7 +2526,7 @@ function showUpdateModal(info) {
   const sub = $('#updateSub');
   const msg = $('#updateMsg');
   if (title) title.textContent = '发现新版本 v' + (info.version || '');
-  if (sub) sub.textContent = '更新不会影响你的词库和记录';
+  if (sub) sub.textContent = '更新不会影响你的词库、记录和每套设置';
   if (msg) msg.textContent = info.notes || '建议更新到最新版本，体验更完整。';
   m.dataset.url = info.apkUrl || '';
   m.dataset.urls = JSON.stringify(info.apkUrls || (info.apkUrl ? [info.apkUrl] : []));
@@ -2567,8 +2698,31 @@ if (updateModal) {
     if (event.target === updateModal && updateLater) updateLater.click();
   });
 }
-const dlChip = $('#dlChip');
-if (dlChip) {
+/* 使用说明 */
+const GUIDE_KEY = 'word-picker.guide.v1';
+function showGuide() {
+  const m = $('#guideModal');
+  if (m) m.hidden = false;
+}
+function closeGuide() {
+  const m = $('#guideModal');
+  if (m) m.hidden = true;
+  try { localStorage.setItem(GUIDE_KEY, '1'); } catch (e) {}
+}
+const guideBtn = $('#guideBtn');
+if (guideBtn) guideBtn.addEventListener('click', showGuide);
+const guideDone = $('#guideDone');
+if (guideDone) guideDone.addEventListener('click', closeGuide);
+if ($('#guideModal')) {
+  $('#guideModal').addEventListener('click', (event) => {
+    if (event.target === $('#guideModal')) closeGuide();
+  });
+}
+try {
+  if (!localStorage.getItem(GUIDE_KEY)) setTimeout(showGuide, 500);
+} catch (e) {}
+
+const dlChip = $('#dlChip');if (dlChip) {
   dlChip.addEventListener('click', async () => {
     if (!IS_NATIVE || !window.Capacitor.Plugins || !window.Capacitor.Plugins.Update) return;
     try {
