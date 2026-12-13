@@ -1,11 +1,11 @@
 {
-  "version": "2.1.12",
-  "versionCode": 24,
-  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.12/suijichouqu-v2.1.12.apk",
+  "version": "2.1.13",
+  "versionCode": 25,
+  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.13/suijichouqu-v2.1.13.apk",
   "apkUrls": [
-    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.12/suijichouqu-v2.1.12.apk",
-    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.12/suijichouqu-v2.1.12.apk",
-    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.12/suijichouqu-v2.1.12.apk"
+    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.13/suijichouqu-v2.1.13.apk",
+    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.13/suijichouqu-v2.1.13.apk",
+    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.13/suijichouqu-v2.1.13.apk"
   ],
-  "notes": "后台按时限重载、方案改名、列表管理可拖动、批量操作独立确认、两份使用说明。"
+  "notes": "移除后台保留；删除按钮黑白统一；批量确认显示数量；拖动自动滚动；弹窗加关闭；概率条按占比。"
 }

@@ -429,9 +429,13 @@
   .sets-row .grow{ min-width:0; }
   .sets-row .setmg-main{ flex:1; min-width:0; }
   .batch-bar .linkbtn{ font-size:14px; padding:8px 14px; border:1px solid var(--line); border-radius:999px; }
-  .batch-bar .linkbtn.danger{ color:#b3261e; border-color:#e4b4b0; }
+  .batch-bar .linkbtn.danger{ color:var(--ink); border-color:var(--line); }
   .batch-bar .btn-sm{ font-size:14px; padding:8px 20px; }
   body.no-scroll{ overflow:hidden; }
+  input[type="checkbox"]{ accent-color:var(--ink); }
+  .modal-card{ position:relative; }
+  .modal-x{ position:absolute; top:8px; right:10px; border:none; background:none; font-size:20px; line-height:1; color:var(--ink3); cursor:pointer; padding:4px; }
+  .modal-x:hover{ color:var(--ink); }
   .exit-ctl{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
   .exit-presets{ display:flex; gap:6px; }
   .exit-presets .chip.is-on{ background:var(--ink); color:var(--bg); border-color:var(--ink); }
@@ -639,7 +643,7 @@
       <div class="card">
         <div class="setrow">
           <div>
-            <div class="set-label" id="pickCountLabel">每次抽取几个<span class="unit">词</span></div>
+            <div class="set-label" id="pickCountLabel">每次抽取数量</div>
             <div class="set-desc">抽取结果里不会重复。</div>
           </div>
           <div class="with-unit">
@@ -760,23 +764,6 @@
           <span class="switch-track"></span>
         </label>
       </div>
-      <div class="setrow" id="rowExitTimeout">
-        <div>
-          <div class="set-label">退出后保留后台</div>
-          <div class="set-desc">0 = 下次打开重新加载（有开屏）；N 分钟内回到 App 保持原界面。</div>
-        </div>
-        <div class="exit-ctl">
-          <div class="with-unit">
-            <input class="num" id="setExitTimeout" type="number" min="0" max="120" step="1" inputmode="numeric" aria-label="退出后保留后台的分钟数"> 分钟
-          </div>
-          <div class="exit-presets">
-            <button class="chip chip-btn" data-exit="0" type="button">立即</button>
-            <button class="chip chip-btn" data-exit="15" type="button">15</button>
-            <button class="chip chip-btn" data-exit="30" type="button">30</button>
-            <button class="chip chip-btn" data-exit="60" type="button">60</button>
-          </div>
-        </div>
-      </div>
       <div class="setrow">
         <div>
           <div class="set-label">版本</div>
@@ -878,7 +865,7 @@ const FW = (function () {
     resetHour: 4, refreshDays: 1, autoRefresh: true, decay: 0.5, pickCount: 1, threshold: 3,
     decayEnabled: true, noRepeat: false, fixedEqual: false,
     title: '', poolName: '词库', unitName: '词', measureWord: '个', questionMark: true,
-    backExitConfirm: true, exitTimeout: 0,
+    backExitConfirm: true,
   };
   const THRESHOLD = 3; // 默认阈值，实际以设置里的 threshold 为准
 
@@ -1068,8 +1055,6 @@ const FW = (function () {
     if (typeof st.measureWord === 'string') out.measureWord = st.measureWord.trim().slice(0, 2);
     if (typeof st.backExitConfirm === 'boolean') out.backExitConfirm = st.backExitConfirm;
     else if (st.backExitConfirm === '0' || st.backExitConfirm === 0 || st.backExitConfirm === 'false') out.backExitConfirm = false;
-    const et = Number(st.exitTimeout);
-    if (Number.isFinite(et) && et >= 0) out.exitTimeout = Math.min(120, Math.round(et));
     if (typeof st.questionMark === 'boolean') out.questionMark = st.questionMark;
     else if (st.questionMark === '0' || st.questionMark === 0 || st.questionMark === 'false') out.questionMark = false;
     if (typeof st.decayEnabled === 'boolean') out.decayEnabled = st.decayEnabled;
@@ -1307,7 +1292,7 @@ function applyTexts() {
   const tab = $('#poolTabLabel');
   if (tab) tab.textContent = pool;
   const pickLabel = $('#pickCountLabel');
-  if (pickLabel) pickLabel.textContent = `每次抽取几${measureName()}${unit}`;
+  if (pickLabel) pickLabel.textContent = '每次抽取数量';
   document.title = hasTitle ? title : '随机抽取';
   const stat = $('#poolStat');
   if (stat) stat.textContent = `${pool} ${state.words.length} ${measureName()}${unit}`;
@@ -1657,7 +1642,13 @@ function renderWords() {
   const modeEl = $('#wordsModeBar');
   if (modeEl) modeEl.style.display = list.length && wordsMode ? 'flex' : 'none';
   const modeConfirm = $('#wordsModeConfirm');
-  if (modeConfirm) modeConfirm.textContent = wordsMode === 'disable' ? '确认禁用' : '确认删除';
+  if (modeConfirm) modeConfirm.textContent = (wordsMode === 'disable' ? '确认禁用' : '确认删除') + (wordsSel.size ? ` (${wordsSel.size})` : '');
+  const selectAllBtn = $('#wordsSelectAll');
+  if (selectAllBtn) {
+    const boxes = Array.from(document.querySelectorAll('#wordList [data-wordcheck]'));
+    const checked = boxes.filter((b) => b.checked).length;
+    selectAllBtn.textContent = boxes.length && checked === boxes.length ? '取消全选' : '全选本页';
+  }
   const selCountEl = $('#wordsSelCount');
   if (selCountEl) selCountEl.textContent = wordsSel.size ? `已选 ${wordsSel.size}` : '';
 
@@ -1695,7 +1686,7 @@ function renderWords() {
         <div class="word-text">${esc(word.text)}</div>
         ${word.detail ? `<div class="word-detail">${esc(word.detail)}</div>` : ''}
         <div class="word-sub">
-          <span class="bar"><i style="width:${isDisabled ? 0 : Math.max(2, (prob / maxP) * 100).toFixed(1)}%"></i></span>
+          <span class="bar"><i style="width:${isDisabled ? 0 : (prob * 100).toFixed(1)}%"></i></span>
           <span class="pct">${isDisabled ? '不参与' : pct + '%'}</span>
           ${isDisabled ? `<button type="button" class="chip chip-btn" data-act="toggle-disable" title="点一下恢复参与抽取">已禁用 · 恢复</button>` : ''}
           ${drawn && !isDisabled ? `<button type="button" class="chip chip-btn" data-act="restore" title="点一下恢复可抽">已抽 · 恢复</button>` : ''}
@@ -1771,13 +1762,6 @@ function renderSettings() {
   const beRow = $('#rowBackExit');
   const isNativeNow = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
   if (beRow) beRow.hidden = !isNativeNow;
-  const etEl = $('#setExitTimeout');
-  if (etEl) etEl.value = typeof s.exitTimeout === 'number' ? s.exitTimeout : 0;
-  const etRow = $('#rowExitTimeout');
-  if (etRow) etRow.hidden = !isNativeNow;
-  $$('[data-exit]').forEach((b) => {
-    b.classList.toggle('is-on', Number(b.dataset.exit) === (typeof s.exitTimeout === 'number' ? s.exitTimeout : 0));
-  });
 
   // 三个开关的可用状态：固定平均概率 > 抽过不再抽 > 降概率
   const fixedToggle = $('#setFixedEqual');
@@ -1919,6 +1903,9 @@ function setupSetsDrag() {
       return;
     }
     e.preventDefault();
+    const listRect = list.getBoundingClientRect();
+    if (e.clientY < listRect.top + 44) list.scrollTop -= 14;
+    else if (e.clientY > listRect.bottom - 44) list.scrollTop += 14;
     dragEl.style.transform = 'translateY(' + (e.clientY - startY) + 'px)';
     const rows = Array.from(list.querySelectorAll('.sets-row')).filter((r) => r !== dragEl);
     const prev = new Map();
@@ -2386,7 +2373,6 @@ function bindNumber(sel, key, min, max, after) {
 bindNumber('#setCount', 'pickCount', 1, 50);
 bindNumber('#setThreshold', 'threshold', 1, 10);
 bindNumber('#setHour', 'resetHour', 0, 23, () => { toast('刷新时间已改为 ' + FW.pad(state.settings.resetHour) + ':00'); });
-bindNumber('#setExitTimeout', 'exitTimeout', 0, 120, () => { syncExitTimeout(); renderSettings(); });
 
 function bindText(sel, key, maxLen, emptyLabel, allowEmpty) {
   const el = $(sel);
@@ -2648,26 +2634,7 @@ if (qmarkToggle) {
     toast(state.settings.questionMark ? '标题末尾自动加问号' : '已去掉问号');
   });
 }
-function syncExitTimeout() {
-  if (!IS_NATIVE || !window.Capacitor.Plugins || !window.Capacitor.Plugins.Update) return;
-  try {
-    window.Capacitor.Plugins.Update.setExitTimeout({ minutes: Number(state.settings.exitTimeout) || 0 });
-  } catch (e) {}
-}
-
 const backExitToggle = $('#setBackExit');
-$$('[data-exit]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const v = Number(btn.dataset.exit);
-    state.settings.exitTimeout = v;
-    const el = $('#setExitTimeout');
-    if (el) el.value = v;
-    save();
-    syncExitTimeout();
-    renderSettings();
-    toast(v === 0 ? '离开后立即关闭' : `离开后保留 ${v} 分钟`);
-  });
-});
 if (backExitToggle) {
   backExitToggle.addEventListener('change', () => {
     state.settings.backExitConfirm = !!backExitToggle.checked;
@@ -2831,6 +2798,25 @@ const initial = (location.hash || '').replace('#', '');
 showView(['draw', 'words', 'settings'].includes(initial) ? initial : 'draw');
 bindHistoryEvents();
 if ($('#setBar')) setupSetDrag();
+
+/* 所有弹窗加一个右上角关闭按钮 */
+$$('.modal-card').forEach((card) => {
+  if (card.querySelector('.modal-x')) return;
+  const btn = document.createElement('button');
+  btn.className = 'modal-x';
+  btn.type = 'button';
+  btn.setAttribute('aria-label', '关闭');
+  btn.textContent = '×';
+  btn.addEventListener('click', () => {
+    const modal = card.closest('.modal');
+    if (!modal) return;
+    if (modal.id === 'guideModal') { closeGuide(); return; }
+    if (modal.id === 'exportModal') { closeExportModal(); return; }
+    if (modal.id === 'setsModal') { modal.hidden = true; document.body.classList.remove('no-scroll'); return; }
+    modal.hidden = true;
+  });
+  card.appendChild(btn);
+});
 renderAll();
 save({ silent: true }); // 首次打开时把初始状态落盘
 $('#savedAt').textContent = '已保存 ' + FW.clockLabel(new Date()) + ' · 实时保存';
@@ -3067,7 +3053,7 @@ function guideHtml(isApp) {
     <ul>
       <li>在「词库」页输入名称添加，可加一行灰色详情（选填）</li>
       <li>回「抽取」页点抽取，结果会记在下方</li>
-      <li>想抽几个，在设置里改「每次抽取几个」</li>
+      <li>想抽几个，在设置里改「每次抽取数量」</li>
     </ul>
     <p><b>词库管理</b></p>
     <ul>
@@ -3109,15 +3095,14 @@ function guideHtml(isApp) {
     <ul>
       <li>网页版地址：<a href="${web}" target="_blank" rel="noopener">${web}</a></li>
       <li>发现新版本会在应用内弹窗提示，下载后直接安装，数据不受影响</li>
-      <li>返回键和 Home 键都按「退出后保留后台」处理：0 分钟则下次打开重新加载（有开屏）；设置分钟数则在该时间内回到 App 保持原界面</li>
+      <li>按返回键会先询问是否退出（可在设置里关闭确认）</li>
       <li>数据存在应用内，卸载会删除</li>
     </ul>` : `
     <p><b>网页版</b></p>
     <ul>
-      <li>网页版地址：<a href="${web}" target="_blank" rel="noopener">${web}</a></li>
       <li>刷新页面就是最新版本，不需要检查更新</li>
-      <li>App 下载：<a href="https://github.com/zzz10zz/random-pick/releases/latest" target="_blank" rel="noopener">github.com/zzz10zz/random-pick/releases/latest</a></li>
       <li>数据存在当前浏览器，换浏览器或清缓存会看不到</li>
+      <li>也可以在手机上装 App 版，下载：<a href="https://github.com/zzz10zz/random-pick/releases/latest" target="_blank" rel="noopener">github.com/zzz10zz/random-pick/releases/latest</a></li>
     </ul>`;
   return base + platform + '<p class="guide-tip">数据只存在本机，换设备或清缓存前记得导出备份。</p>';
 }
@@ -3202,8 +3187,8 @@ const NativeApp = (window.Capacitor && typeof window.Capacitor.isNativePlatform 
 function leaveApp() {
   flushSave();
   const U = window.Capacitor.Plugins && window.Capacitor.Plugins.Update;
-  if (U && U.leave) {
-    try { U.leave(); return; } catch (e) {}
+  if (U && U.exitNow) {
+    try { U.exitNow(); return; } catch (e) {}
   }
   if (NativeApp && NativeApp.exitApp) NativeApp.exitApp();
 }
@@ -3219,7 +3204,6 @@ if (NativeApp && NativeApp.addListener) {
     });
   });
 }
-if (IS_NATIVE) syncExitTimeout();
 
 /* PWA：注册 Service Worker（file:// 与 App 内自动跳过） */
 if (!IS_NATIVE && typeof navigator !== 'undefined' && 'serviceWorker' in navigator && location.protocol !== 'file:') {
