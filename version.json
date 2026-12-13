@@ -1,11 +1,11 @@
 {
-  "version": "2.1.11",
-  "versionCode": 23,
-  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.11/suijichouqu-v2.1.11.apk",
+  "version": "2.1.12",
+  "versionCode": 24,
+  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.12/suijichouqu-v2.1.12.apk",
   "apkUrls": [
-    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.11/suijichouqu-v2.1.11.apk",
-    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.11/suijichouqu-v2.1.11.apk",
-    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.11/suijichouqu-v2.1.11.apk"
+    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.12/suijichouqu-v2.1.12.apk",
+    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.12/suijichouqu-v2.1.12.apk",
+    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.12/suijichouqu-v2.1.12.apk"
   ],
-  "notes": "说明入口移到顶部；套列表可拖动排序；套切换可横向滑动；批量操作先选后确认。"
+  "notes": "后台按时限重载、方案改名、列表管理可拖动、批量操作独立确认、两份使用说明。"
 }
