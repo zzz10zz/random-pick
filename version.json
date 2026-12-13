@@ -7,5 +7,5 @@
     "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.17/suijichouqu-v2.1.17.apk",
     "https://github.com/zzz10zz/random-pick/releases/download/v2.1.17/suijichouqu-v2.1.17.apk"
   ],
-  "notes": "关闭长按的系统震动与菜单，仅拖动方案时震动。"
+  "notes": "网页版优化：只有拖动方案时震动；App 版保持 2.1.17。"
 }
