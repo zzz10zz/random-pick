@@ -1,6 +1,6 @@
 {
-  "version": "2.0.1",
-  "versionCode": 3,
-  "apkUrl": "https://github.com/zzz10zz/random-pick/releases/download/v2.0.1/suijichouqu-v2.0.1.apk",
-  "notes": "发现新版本时改为居中弹窗，更醒目；数据不受影响。"
+  "version": "2.0.2",
+  "versionCode": 4,
+  "apkUrl": "https://github.com/zzz10zz/random-pick/releases/download/v2.0.2/suijichouqu-v2.0.2.apk",
+  "notes": "修复 App 内检查更新始终显示最新版本的问题。"
 }
