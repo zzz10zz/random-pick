@@ -89,7 +89,10 @@
     .question::after{ background:var(--ink2); }
   }
   .question em{ font-style:normal; letter-spacing:.16em; }
-  .question .qmark{ font-family:Georgia, serif; letter-spacing:0; opacity:.55; }
+  .question .qmark{
+    font-family:Georgia, serif; letter-spacing:0; opacity:.55;
+    color:var(--ink); -webkit-text-fill-color:var(--ink); background:none;
+  }
   .question .qmark[hidden]{ display:none; }
   .question.is-empty{
     background-image:none;

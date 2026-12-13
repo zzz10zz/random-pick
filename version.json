@@ -1,11 +1,11 @@
 {
-  "version": "2.1.4",
-  "versionCode": 16,
-  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.4/suijichouqu-v2.1.4.apk",
+  "version": "2.1.5",
+  "versionCode": 17,
+  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.5/suijichouqu-v2.1.5.apk",
   "apkUrls": [
-    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.4/suijichouqu-v2.1.4.apk",
-    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.4/suijichouqu-v2.1.4.apk",
-    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.4/suijichouqu-v2.1.4.apk"
+    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.5/suijichouqu-v2.1.5.apk",
+    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.5/suijichouqu-v2.1.5.apk",
+    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.5/suijichouqu-v2.1.5.apk"
   ],
-  "notes": "返回键和主页键共用退出逻辑，都按后台保留时限处理。"
+  "notes": "修复 App 内标题问号不显示。"
 }
