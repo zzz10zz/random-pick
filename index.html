@@ -2131,6 +2131,9 @@ setInterval(() => {
 
 /* ── 版本检查与更新提示 ── */
 const UPDATE_KEY = 'word-picker.update.v1';
+const IS_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+const VERSION_URL = IS_NATIVE ? 'https://zzz10zz.github.io/random-pick/version.json' : './version.json';
+let nativeVersionCode = null;
 
 function readUpdate() {
   try { return JSON.parse(localStorage.getItem(UPDATE_KEY)) || {}; } catch (e) { return {}; }
@@ -2157,24 +2160,53 @@ function showUpdateBar(info) {
   bar.dataset.version = String(info.versionCode || 0);
   bar.hidden = false;
 }
+async function fetchVersionInfo() {
+  if (IS_NATIVE) {
+    const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+    if (plugins.CapacitorHttp && plugins.CapacitorHttp.get) {
+      const res = await plugins.CapacitorHttp.get({ url: VERSION_URL + '?t=' + Date.now() });
+      return typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+    }
+  }
+  const res = await fetch(VERSION_URL + '?t=' + Date.now(), { cache: 'no-store' });
+  if (!res.ok) throw new Error('http');
+  return res.json();
+}
+
+async function readNativeVersion() {
+  if (!IS_NATIVE) return;
+  try {
+    const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+    if (plugins.App && plugins.App.getInfo) {
+      const info = await plugins.App.getInfo();
+      nativeVersionCode = parseInt(info.versionCode, 10) || 0;
+      const el = $('#appVersionText');
+      if (el) el.textContent = 'v' + info.version;
+    }
+  } catch (e) {}
+}
+
 async function checkUpdate(manual) {
   let info = null;
   try {
-    const res = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
-    if (res.ok) info = await res.json();
+    info = await fetchVersionInfo();
   } catch (e) {}
   if (!info || !info.versionCode) {
     if (manual) toast('暂时无法检查更新');
     return;
   }
   const st = readUpdate();
-  const fromUrl = versionFromUrl();
-  if (fromUrl !== null) st.installed = fromUrl;
+  if (nativeVersionCode !== null) {
+    st.installed = nativeVersionCode;
+  } else {
+    const fromUrl = versionFromUrl();
+    if (fromUrl !== null) st.installed = fromUrl;
+  }
   if (!st.installed) st.installed = Number(info.versionCode) || 0;
   writeUpdate(st);
 
   const verEl = $('#appVersionText');
-  if (verEl) verEl.textContent = 'v' + (info.version || String(st.installed));
+  if (verEl && !IS_NATIVE) verEl.textContent = 'v' + (info.version || String(st.installed));
 
   const latest = Number(info.versionCode) || 0;
   if (latest > st.installed) {
@@ -2193,8 +2225,12 @@ const updateGo = $('#updateGo');
 if (updateGo) {
   updateGo.addEventListener('click', () => {
     const url = $('#updateBar').dataset.url;
-    if (url) window.open(url, '_blank', 'noopener');
-    else toast('下载地址还没配置');
+    if (!url) { toast('下载地址还没配置'); return; }
+    if (IS_NATIVE) {
+      const B = window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+      if (B && B.open) { B.open({ url }); return; }
+    }
+    window.open(url, '_blank', 'noopener');
   });
 }
 const updateClose = $('#updateClose');
@@ -2210,10 +2246,10 @@ if (updateClose) {
   });
 }
 
-checkUpdate(false);
+readNativeVersion().then(() => checkUpdate(false));
 
-/* PWA：注册 Service Worker（file:// 下自动跳过） */
-if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && location.protocol !== 'file:') {
+/* PWA：注册 Service Worker（file:// 与 App 内自动跳过） */
+if (!IS_NATIVE && typeof navigator !== 'undefined' && 'serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
