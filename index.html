@@ -1585,6 +1585,11 @@ function renderSettings() {
   if (qm) qm.checked = s.questionMark !== false;
   const be = $('#setBackExit');
   if (be) be.checked = s.backExitConfirm !== false;
+  const beRow = $('#rowBackExit');
+  if (beRow) {
+    const native = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+    beRow.hidden = !native;
+  }
 
   // 三个开关的可用状态：固定平均概率 > 抽过不再抽 > 降概率
   const fixedToggle = $('#setFixedEqual');
