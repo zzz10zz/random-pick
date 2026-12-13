@@ -1,6 +1,11 @@
 {
-  "version": "2.0.3",
-  "versionCode": 5,
-  "apkUrl": "https://github.com/zzz10zz/random-pick/releases/download/v2.0.3/suijichouqu-v2.0.3.apk",
-  "notes": "测试更新提示：现在应该能看到「发现新版本」弹窗。"
+  "version": "2.0.4",
+  "versionCode": 6,
+  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.0.4/suijichouqu-v2.0.4.apk",
+  "apkUrls": [
+    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.0.4/suijichouqu-v2.0.4.apk",
+    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.0.4/suijichouqu-v2.0.4.apk",
+    "https://github.com/zzz10zz/random-pick/releases/download/v2.0.4/suijichouqu-v2.0.4.apk"
+  ],
+  "notes": "App 内直接下载更新，带进度条，自动尝试更快的下载源。"
 }
