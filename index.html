@@ -376,6 +376,19 @@
     box-shadow:0 8px 24px rgba(0,0,0,.18);
   }
   .toast.show{ opacity:1; transform:translate(-50%, 0); }
+
+  .update-bar{
+    position:fixed; left:50%; bottom:16px; transform:translateX(-50%);
+    display:flex; align-items:center; gap:10px; z-index:80;
+    background:var(--ink); color:var(--bg); font-size:13px; line-height:1.4;
+    padding:10px 12px 10px 16px; border-radius:14px;
+    max-width:min(560px, calc(100vw - 24px));
+    box-shadow:0 12px 30px rgba(0,0,0,.18);
+  }
+  .update-bar[hidden]{ display:none !important; }
+  .update-bar .btn-sm{ background:var(--bg); color:var(--ink); border-color:var(--bg); flex:0 0 auto; }
+  .update-bar .icon-btn{ color:var(--bg); opacity:.7; }
+  .update-bar .icon-btn:hover{ opacity:1; }
   .view[hidden]{ display:none !important; }
 
   @media (max-width:520px){
@@ -643,6 +656,17 @@
       <input type="file" id="importFile" accept="application/json,.json" hidden>
       <p class="note">导出包含全部<span class="unit">词</span>、抽取记录和设置；导入会整体覆盖当前数据。换浏览器、清缓存或换电脑前，先导出备份。</p>
     </section>
+
+    <section class="block">
+      <div class="block-head"><h3>关于</h3></div>
+      <div class="setrow">
+        <div>
+          <div class="set-label">版本</div>
+          <div class="set-desc" id="appVersionText">—</div>
+        </div>
+        <button class="linkbtn" id="checkUpdateBtn" type="button">检查更新</button>
+      </div>
+    </section>
   </main>
 
   <footer class="foot">
@@ -650,6 +674,14 @@
     <span id="savedAt"></span>
     <span class="sign">@janet</span>
   </footer>
+</div>
+
+<div class="update-bar" id="updateBar" hidden>
+  <span class="grow" id="updateText">发现新版本</span>
+  <button class="btn-sm" id="updateGo" type="button">下载更新</button>
+  <button class="icon-btn" id="updateClose" type="button" aria-label="关闭">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -2096,6 +2128,89 @@ setInterval(() => {
     if (nr) nr.textContent = FW.nextResetLabel(now, state.settings.resetHour, FW.refreshSpan(state.settings));
   }
 }, 30000);
+
+/* ── 版本检查与更新提示 ── */
+const UPDATE_KEY = 'word-picker.update.v1';
+
+function readUpdate() {
+  try { return JSON.parse(localStorage.getItem(UPDATE_KEY)) || {}; } catch (e) { return {}; }
+}
+function writeUpdate(v) {
+  try { localStorage.setItem(UPDATE_KEY, JSON.stringify(v)); } catch (e) {}
+}
+function parseVer(s) {
+  const p = String(s || '').split('.').map((x) => parseInt(x, 10) || 0);
+  return (p[0] || 0) * 10000 + (p[1] || 0) * 100 + (p[2] || 0);
+}
+function versionFromUrl() {
+  try {
+    const v = new URLSearchParams(location.search).get('v');
+    return v ? parseVer(v) : null;
+  } catch (e) { return null; }
+}
+function showUpdateBar(info) {
+  const bar = $('#updateBar');
+  if (!bar) return;
+  const text = $('#updateText');
+  if (text) text.textContent = '发现新版本 v' + (info.version || '') + (info.notes ? ' · ' + info.notes : '');
+  bar.dataset.url = info.apkUrl || '';
+  bar.dataset.version = String(info.versionCode || 0);
+  bar.hidden = false;
+}
+async function checkUpdate(manual) {
+  let info = null;
+  try {
+    const res = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (res.ok) info = await res.json();
+  } catch (e) {}
+  if (!info || !info.versionCode) {
+    if (manual) toast('暂时无法检查更新');
+    return;
+  }
+  const st = readUpdate();
+  const fromUrl = versionFromUrl();
+  if (fromUrl !== null) st.installed = fromUrl;
+  if (!st.installed) st.installed = Number(info.versionCode) || 0;
+  writeUpdate(st);
+
+  const verEl = $('#appVersionText');
+  if (verEl) verEl.textContent = 'v' + (info.version || String(st.installed));
+
+  const latest = Number(info.versionCode) || 0;
+  if (latest > st.installed) {
+    if (st.dismissed === latest && !manual) return;
+    showUpdateBar(info);
+  } else if (manual) {
+    toast('已是最新版本');
+  }
+}
+
+const checkUpdateBtn = $('#checkUpdateBtn');
+if (checkUpdateBtn) {
+  checkUpdateBtn.addEventListener('click', () => { checkUpdate(true); });
+}
+const updateGo = $('#updateGo');
+if (updateGo) {
+  updateGo.addEventListener('click', () => {
+    const url = $('#updateBar').dataset.url;
+    if (url) window.open(url, '_blank', 'noopener');
+    else toast('下载地址还没配置');
+  });
+}
+const updateClose = $('#updateClose');
+if (updateClose) {
+  updateClose.addEventListener('click', () => {
+    const bar = $('#updateBar');
+    if (!bar) return;
+    bar.hidden = true;
+    const st = readUpdate();
+    st.dismissed = Number(bar.dataset.version || 0);
+    writeUpdate(st);
+    toast('已忽略这个版本');
+  });
+}
+
+checkUpdate(false);
 
 /* PWA：注册 Service Worker（file:// 下自动跳过） */
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && location.protocol !== 'file:') {
