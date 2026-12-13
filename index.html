@@ -2272,6 +2272,10 @@ async function readNativeVersion() {
 }
 
 async function checkUpdate(manual) {
+  if (!IS_NATIVE) {
+    if (manual) toast('网页版刷新页面就是最新版本');
+    return;
+  }
   let info = null;
   try {
     info = await fetchVersionInfo();
@@ -2361,7 +2365,12 @@ if (dlChip) {
   });
 }
 
-readNativeVersion().then(() => checkUpdate(false));
+const CHECK_UPDATE_NODE = $('#checkUpdateBtn');
+if (CHECK_UPDATE_NODE) CHECK_UPDATE_NODE.hidden = !IS_NATIVE;
+const APP_VERSION_NODE = $('#appVersionText');
+if (APP_VERSION_NODE) APP_VERSION_NODE.textContent = IS_NATIVE ? '—' : '网页版 · 刷新页面即最新';
+
+if (IS_NATIVE) readNativeVersion().then(() => checkUpdate(false));
 
 /* PWA：注册 Service Worker（file:// 与 App 内自动跳过） */
 if (!IS_NATIVE && typeof navigator !== 'undefined' && 'serviceWorker' in navigator && location.protocol !== 'file:') {
