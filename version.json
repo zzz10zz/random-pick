@@ -1,11 +1,11 @@
 {
-  "version": "2.1.16",
-  "versionCode": 28,
-  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.16/suijichouqu-v2.1.16.apk",
+  "version": "2.1.17",
+  "versionCode": 29,
+  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.17/suijichouqu-v2.1.17.apk",
   "apkUrls": [
-    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.16/suijichouqu-v2.1.16.apk",
-    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.16/suijichouqu-v2.1.16.apk",
-    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.16/suijichouqu-v2.1.16.apk"
+    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.17/suijichouqu-v2.1.17.apk",
+    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.17/suijichouqu-v2.1.17.apk",
+    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.17/suijichouqu-v2.1.17.apk"
   ],
-  "notes": "删除列表管理；顶部方案条恢复跟手拖动，三个页面都能拖；长按拖动震动提示；禁用长按复制菜单。"
+  "notes": "关闭长按的系统震动与菜单，仅拖动方案时震动。"
 }
