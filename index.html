@@ -1658,7 +1658,6 @@ function renderWords() {
   if (batchEl) batchEl.style.display = list.length && !wordsMode ? 'flex' : 'none';
   const modeEl = $('#wordsModeBar');
   if (modeEl) modeEl.style.display = list.length && wordsMode ? 'flex' : 'none';
-  updateWordsBatchUI();
   const selCountEl = $('#wordsSelCount');
   if (selCountEl) selCountEl.textContent = wordsSel.size ? `已选 ${wordsSel.size}` : '';
 
@@ -1715,6 +1714,8 @@ function renderWords() {
       </div>
     </div>`;
   }).join('');
+
+  updateWordsBatchUI();
 
   if (pagerBox) {
     pagerBox.innerHTML = pages > 1
@@ -1887,6 +1888,7 @@ function setupSetsDrag() {
   let timer = null;
   let dragEl = null;
   let clone = null;
+  let startX = 0;
   let startY = 0;
   let pointerY = 0;
   let top0 = 0;
@@ -1899,17 +1901,33 @@ function setupSetsDrag() {
   function step() {
     if (!dragging || !clone) return;
     const rect = list.getBoundingClientRect();
-    if (pointerY < rect.top + 48) list.scrollTop -= 14;
-    else if (pointerY > rect.bottom - 48) list.scrollTop += 14;
+    const edge = 56;
+    let speed = 0;
+    if (pointerY < rect.top + edge) speed = -Math.ceil((rect.top + edge - pointerY) / 6);
+    else if (pointerY > rect.bottom - edge) speed = Math.ceil((pointerY - (rect.bottom - edge)) / 6);
+    speed = Math.max(-18, Math.min(18, speed));
+    if (speed) list.scrollTop += speed;
     clone.style.top = (top0 + (pointerY - startY)) + 'px';
-    const rows = Array.from(list.querySelectorAll('.sets-row')).filter((r) => r !== dragEl);
+    const rows = Array.from(list.querySelectorAll('.sets-row'));
+    const prev = new Map(rows.map((r) => [r, r.getBoundingClientRect()]));
     let target = null;
     for (const r of rows) {
+      if (r === dragEl) continue;
       const rr = r.getBoundingClientRect();
       if (pointerY < rr.top + rr.height / 2) { target = r; break; }
     }
     if (target) { if (dragEl.nextElementSibling !== target) list.insertBefore(dragEl, target); }
     else list.appendChild(dragEl);
+    rows.forEach((r) => {
+      if (r === dragEl) return;
+      const b = prev.get(r);
+      if (!b) return;
+      const a = r.getBoundingClientRect();
+      const dy = b.top - a.top;
+      if (Math.abs(dy) > 1) {
+        r.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 150, easing: 'ease-out' });
+      }
+    });
     raf = requestAnimationFrame(step);
   }
 
@@ -1917,6 +1935,7 @@ function setupSetsDrag() {
     if (e.target.closest && e.target.closest('input,button')) return;
     const row = e.target.closest ? e.target.closest('.sets-row') : null;
     if (!row) return;
+    startX = e.clientX;
     startY = e.clientY;
     pointerY = e.clientY;
     if (timer) clearTimeout(timer);
@@ -1937,12 +1956,12 @@ function setupSetsDrag() {
       try { row.setPointerCapture(e.pointerId); } catch (err) {}
       if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
       raf = requestAnimationFrame(step);
-    }, 220);
+    }, 260);
   });
 
   list.addEventListener('pointermove', (e) => {
     if (!dragging) {
-      if (timer && Math.abs(e.clientY - startY) > 8) { clearTimeout(timer); timer = null; }
+      if (timer && (Math.abs(e.clientY - startY) > 6 || Math.abs(e.clientX - startX) > 6)) { clearTimeout(timer); timer = null; }
       return;
     }
     e.preventDefault();
@@ -1963,7 +1982,7 @@ function setupSetsDrag() {
     const next = ids.map((id) => map.get(id)).filter(Boolean);
     if (next.length === state.sets.length) {
       const changed = next.some((s, i) => s.id !== state.sets[i].id);
-      if (changed) { state.sets = next; save(); renderSets(); renderSetManager(); toast('顺序已更新'); }
+      if (changed) { state.sets = next; save(); renderSets(); toast('顺序已更新'); }
     }
   };
   list.addEventListener('pointerup', finish);
@@ -2067,7 +2086,7 @@ function setupSetDrag() {
     const next = ids.map((id) => map.get(id)).filter(Boolean);
     if (next.length === state.sets.length) {
       const changed = next.some((s, i) => s.id !== state.sets[i].id);
-      if (changed) { state.sets = next; save(); renderAll(); toast('顺序已更新'); }
+      if (changed) { state.sets = next; save(); renderSets(); toast('顺序已更新'); }
     }
   };
   bar.addEventListener('pointerup', finish);

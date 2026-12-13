@@ -1,11 +1,11 @@
 {
-  "version": "2.1.14",
-  "versionCode": 26,
-  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.14/suijichouqu-v2.1.14.apk",
+  "version": "2.1.15",
+  "versionCode": 27,
+  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.15/suijichouqu-v2.1.15.apk",
   "apkUrls": [
-    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.14/suijichouqu-v2.1.14.apk",
-    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.14/suijichouqu-v2.1.14.apk",
-    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.14/suijichouqu-v2.1.14.apk"
+    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.15/suijichouqu-v2.1.15.apk",
+    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.15/suijichouqu-v2.1.15.apk",
+    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.15/suijichouqu-v2.1.15.apk"
   ],
-  "notes": "顶部方案条与列表拖动改为跟手浮层，可拖到屏幕外并自动滚动；批量按钮统一、勾选数量实时显示。"
+  "notes": "拖动更顺滑：其他行平滑让位、边缘按距离滚动；全选状态修正；批量数量实时显示。"
 }
