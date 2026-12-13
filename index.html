@@ -6,6 +6,12 @@
 <meta name="color-scheme" content="light">
 <meta name="author" content="janet">
 <!-- © 2026 @janet · 保留所有权利。未经许可请勿复制、修改或再分发本文件。 -->
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="theme-color" content="#111111">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>随机抽取</title>
 <style>
   :root{
@@ -790,7 +796,7 @@ const FW = (function () {
   }
   function emptyState() {
     const s = newSet('默认');
-    return { version: 2, activeSetId: s.id, sets: [s] };
+    return { version: 2, activeSetId: s.id, sets: [s], app: { name: '随机抽取', icon: '' } };
   }
   function normalizeWords(rawWords) {
     const out = [];
@@ -887,11 +893,27 @@ const FW = (function () {
       if (!sets.length) return emptyState();
       let active = raw.activeSetId ? String(raw.activeSetId) : '';
       if (!sets.some((s) => s.id === active)) active = sets[0].id;
-      return { version: 2, activeSetId: active, sets };
+      const state = { version: 2, activeSetId: active, sets };
+      state.app = normalizeApp(raw.app);
+      return state;
     }
     // v1 单套迁移
     const s = normalizeSet({ id: raw.id, name: '默认', words: raw.words, history: raw.history, settings: raw.settings, drawn: raw.drawn, drawnPeriod: raw.drawnPeriod });
-    return { version: 2, activeSetId: s.id, sets: [s] };
+    const state = { version: 2, activeSetId: s.id, sets: [s] };
+    state.app = normalizeApp(raw.app);
+    return state;
+  }
+  function normalizeApp(rawApp) {
+    const out = { name: '随机抽取', icon: '' };
+    const a = rawApp && typeof rawApp === 'object' ? rawApp : {};
+    if (typeof a.name === 'string') {
+      const n = a.name.trim().slice(0, 30);
+      if (n) out.name = n;
+    }
+    if (typeof a.icon === 'string' && /^data:image\//.test(a.icon) && a.icon.length < 32e6) {
+      out.icon = a.icon;
+    }
+    return out;
   }
 
   return { DAY, DEFAULT_SETTINGS, THRESHOLD, uid, pad, dayLabel, clockLabel, fmtDateTime,
@@ -2074,6 +2096,13 @@ setInterval(() => {
     if (nr) nr.textContent = FW.nextResetLabel(now, state.settings.resetHour, FW.refreshSpan(state.settings));
   }
 }, 30000);
+
+/* PWA：注册 Service Worker（file:// 下自动跳过） */
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
