@@ -281,6 +281,8 @@
   .bar{ width:56px; height:3px; background:var(--soft2); border-radius:2px; overflow:hidden; flex:none; }
   .bar i{ display:block; height:100%; background:var(--ink); border-radius:2px; transition:width .3s; }
   .pct{ font-size:11.5px; color:var(--ink3); font-variant-numeric:tabular-nums; font-family:var(--mono); }
+  .wordrow.is-disabled{ opacity:.72; }
+  .wordrow.is-disabled .word-text{ color:var(--ink3); text-decoration:line-through; text-decoration-color:var(--line2); }
   .word-actions{ display:flex; gap:2px; flex:none; opacity:.45; transition:opacity .15s; }
   .wordrow:hover .word-actions, .wordrow:focus-within .word-actions{ opacity:1; }
   .icon-btn{ width:30px; height:30px; display:grid; place-items:center; border-radius:7px; color:var(--ink2); }
@@ -423,7 +425,6 @@
 
     <div class="row" id="repeatRow" hidden style="margin-top:10px; font-size:12.5px; color:var(--ink3);">
       <span class="grow" id="freshStat"></span>
-      <button class="linkbtn" id="resetDrawn" type="button">刷新可抽状态</button>
     </div>
 
     <section class="block">
@@ -452,6 +453,7 @@
 
     <div class="row" style="margin:14px 0 10px; font-size:12.5px; color:var(--ink3);">
       <span class="grow" id="wordsCount">共 0 个词</span>
+      <button class="linkbtn" id="restoreAll" type="button" hidden>全部恢复可抽</button>
       <span id="sortHint">按拼音排序</span>
     </div>
 
@@ -571,7 +573,7 @@
         <div class="setrow" id="rowAutoRefresh">
           <div>
             <div class="set-label">自动刷新</div>
-            <div class="set-desc">按下面的周期和时刻自动恢复；关掉后只能手动刷新。</div>
+            <div class="set-desc">到点自动恢复被抽次数和已抽状态；关掉后只能手动刷新。</div>
           </div>
           <label class="switch">
             <input type="checkbox" id="setAutoRefresh" aria-label="自动刷新">
@@ -733,11 +735,12 @@ const FW = (function () {
     const decayOn = !fixed && state.settings.noRepeat !== true && state.settings.decayEnabled !== false;
     const base = state.words.map((w) => {
       const c = counts[w.id] || 0;
-      const weight = decayOn ? factorFor(c, state.settings.decay, threshold) : 1;
-      return { word: w, count: c, level: decayOn ? decayLevel(c, threshold) : 0, weight };
+      const enabled = w.disabled !== true;
+      const weight = enabled ? (decayOn ? factorFor(c, state.settings.decay, threshold) : 1) : 0;
+      return { word: w, count: c, level: decayOn ? decayLevel(c, threshold) : 0, weight, enabled };
     });
-    const total = base.reduce((s, x) => s + x.weight, 0);
-    return base.map((x) => ({ ...x, prob: total > 0 ? x.weight / total : 0 }));
+    const total = base.reduce((s, x) => s + (x.enabled ? x.weight : 0), 0);
+    return base.map((x) => ({ ...x, prob: x.enabled && total > 0 ? x.weight / total : 0 }));
   }
   function pick(state, k, now, rng) {
     const rand = rng || Math.random;
@@ -745,7 +748,7 @@ const FW = (function () {
 
     if (state.settings.noRepeat === true) {
       const drawn = new Set(Array.isArray(state.drawn) ? state.drawn : []);
-      const pool = state.words.filter((w) => !drawn.has(w.id));
+      const pool = state.words.filter((w) => !drawn.has(w.id) && w.disabled !== true);
       const out = [];
       const n = Math.min(want, pool.length);
       for (let i = 0; i < n; i++) {
@@ -756,7 +759,7 @@ const FW = (function () {
       return out;
     }
 
-    const pool = weights(state, now).filter((x) => x.weight > 0)
+    const pool = weights(state, now).filter((x) => x.enabled && x.weight > 0)
       .map((x) => ({ id: x.word.id, text: x.word.text, weight: x.weight }));
     const out = [];
     const n = Math.min(want, pool.length);
@@ -771,7 +774,7 @@ const FW = (function () {
   }
   function freshCount(state) {
     const drawn = new Set(Array.isArray(state.drawn) ? state.drawn : []);
-    return state.words.filter((w) => !drawn.has(w.id)).length;
+    return state.words.filter((w) => !drawn.has(w.id) && w.disabled !== true).length;
   }
   function newSet(name) {
     return {
@@ -800,6 +803,7 @@ const FW = (function () {
         const entry = { id: w.id ? String(w.id) : uid(), text };
         const detail = w.detail && typeof w.detail === 'string' ? w.detail.trim().slice(0, 200) : '';
         if (detail) entry.detail = detail;
+        if (w.disabled === true) entry.disabled = true;
         out.push(entry);
       }
     }
@@ -1097,8 +1101,9 @@ function renderDraw() {
   $('#nextReset').textContent = FW.nextResetLabel(now, state.settings.resetHour, FW.refreshSpan(state.settings));
 
   const noRepeat = state.settings.noRepeat === true;
+  const enabledCount = state.words.filter((w) => w.disabled !== true).length;
   const repeatRow = $('#repeatRow');
-  const fresh = noRepeat ? FW.freshCount(state) : n;
+  const fresh = noRepeat ? FW.freshCount(state) : enabledCount;
   if (repeatRow) repeatRow.hidden = !noRepeat;
   if (noRepeat) {
     const freshStat = $('#freshStat');
@@ -1117,10 +1122,20 @@ function renderDraw() {
 
   if (noRepeat && fresh === 0) {
     // 刚抽完最后一个时仍要保留结果，只把按钮置灰
-    if (!lastPicked.length) renderIdle('都抽过了。点上面的「刷新可抽状态」重新开始');
+    if (!lastPicked.length) renderIdle('都抽过了。去词库点「全部恢复可抽」重新开始');
     btn.disabled = true;
     btn.dataset.mode = 'draw';
     btn.textContent = '都抽过了';
+    $('#clearHistory').hidden = state.history.length === 0;
+    renderHistory();
+    return;
+  }
+
+  if (enabledCount === 0) {
+    if (!lastPicked.length) renderIdle('所有内容都被禁用了，去词库恢复几个');
+    btn.disabled = true;
+    btn.dataset.mode = 'draw';
+    btn.textContent = '没有可抽的内容';
     $('#clearHistory').hidden = state.history.length === 0;
     renderHistory();
     return;
@@ -1314,6 +1329,10 @@ function renderWords() {
   syncDrawn();
   const box = $('#wordList');
   const pagerBox = $('#wordsPager');
+  const restoreAllBtn = $('#restoreAll');
+  if (restoreAllBtn) {
+    restoreAllBtn.hidden = !(state.settings.noRepeat === true && Array.isArray(state.drawn) && state.drawn.length > 0);
+  }
   const now = Date.now();
   const unit = unitName();
   const pool = state.settings.poolName || FW.DEFAULT_SETTINGS.poolName;
@@ -1348,7 +1367,7 @@ function renderWords() {
   if (wordsView.page < 0) wordsView.page = 0;
   const slice = list.slice(wordsView.page * per, wordsView.page * per + per);
 
-  box.innerHTML = slice.map(({ word, count, prob }) => {
+  box.innerHTML = slice.map(({ word, count, prob, enabled }) => {
     if (wordsView.editingId === word.id) {
       return `<div class="wordrow is-editing" data-id="${esc(word.id)}">
         <div class="word-edit">
@@ -1362,22 +1381,25 @@ function renderWords() {
       </div>`;
     }
     const pct = (prob * 100).toFixed(prob >= 0.1 ? 0 : 1);
-    const down = count >= (state.settings.threshold || FW.THRESHOLD);
     const drawn = state.settings.noRepeat === true && Array.isArray(state.drawn) && state.drawn.indexOf(word.id) !== -1;
-    return `<div class="wordrow" data-id="${esc(word.id)}">
+    const isDisabled = word.disabled === true;
+    return `<div class="wordrow${isDisabled ? ' is-disabled' : ''}" data-id="${esc(word.id)}">
       <div class="word-main">
         <div class="word-text">${esc(word.text)}</div>
         ${word.detail ? `<div class="word-detail">${esc(word.detail)}</div>` : ''}
         <div class="word-sub">
-          <span class="bar"><i style="width:${Math.max(2, (prob / maxP) * 100).toFixed(1)}%"></i></span>
-          <span class="pct">${pct}%</span>
-          ${down ? `<span class="chip">今天已抽 ${count} 次</span>` : ''}
-          ${drawn ? `<button type="button" class="chip chip-btn" data-act="restore" title="点一下恢复可抽">已抽 · 恢复</button>` : ''}
+          <span class="bar"><i style="width:${isDisabled ? 0 : Math.max(2, (prob / maxP) * 100).toFixed(1)}%"></i></span>
+          <span class="pct">${isDisabled ? '不参与' : pct + '%'}</span>
+          ${isDisabled ? `<button type="button" class="chip chip-btn" data-act="toggle-disable" title="点一下恢复参与抽取">已禁用 · 恢复</button>` : ''}
+          ${drawn && !isDisabled ? `<button type="button" class="chip chip-btn" data-act="restore" title="点一下恢复可抽">已抽 · 恢复</button>` : ''}
         </div>
       </div>
       <div class="word-actions">
         <button class="icon-btn" data-act="edit" title="编辑" aria-label="编辑">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
+        <button class="icon-btn" data-act="toggle-disable" title="${isDisabled ? '恢复参与抽取' : '禁用，不参与抽取'}" aria-label="${isDisabled ? '恢复参与抽取' : '禁用，不参与抽取'}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5 17.5 6.5"/></svg>
         </button>
         <button class="icon-btn" data-act="del" title="删除" aria-label="删除">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>
@@ -1403,9 +1425,19 @@ function renderWords() {
 
   const listNote = $('#listNote');
   if (listNote) {
-    listNote.textContent = state.settings.decayEnabled === false
-      ? `概率条显示的是「下一次抽取」时的实际概率。当前未开启降概率，所有${unit}概率相同。`
-      : `概率条显示的是「下一次抽取」时的实际概率。同一个${unit}当天被抽到设定的次数后开始降权，其他${unit}相应上升，到刷新时刻全部恢复相同。`;
+    const auto = state.settings.autoRefresh !== false;
+    const days = state.settings.refreshDays || 1;
+    if (state.settings.fixedEqual) {
+      listNote.textContent = `固定平均概率已开启：所有${unit}概率相同。`;
+    } else if (state.settings.noRepeat === true) {
+      listNote.textContent = `已开启「抽过的下次不再抽」：抽过的会标成已抽，剩下的${unit}等概率；${auto ? `每 ${days} 天自动恢复，也可以手动恢复。` : '自动刷新已关闭，只能手动恢复。'}`;
+    } else if (state.settings.decayEnabled === false) {
+      listNote.textContent = `当前未启用降概率，所有${unit}概率相同。`;
+    } else if (auto) {
+      listNote.textContent = `概率条显示的是「下一次抽取」时的实际概率；被抽到达到阈值的${unit}会降权，每 ${days} 天自动恢复。`;
+    } else {
+      listNote.textContent = `概率条显示的是「下一次抽取」时的实际概率；被抽到达到阈值的${unit}会降权，自动刷新已关闭，降权不会自动恢复。`;
+    }
   }
 }
 
@@ -1480,14 +1512,21 @@ function renderSettings() {
   const hour = FW.pad(s.resetHour) + ':00';
   const note = $('#ruleNote');
   if (note) {
+    const auto = s.autoRefresh !== false;
+    const days = s.refreshDays || 1;
+    const cycle = `每 ${days} 天 ${hour} 自动刷新`;
     if (fixed) {
-      note.innerHTML = `规则：已开启固定平均概率，所有${esc(unit)}始终等概率，不受抽取次数、周期或刷新影响。`;
+      note.innerHTML = `规则：已开启固定平均概率，所有${esc(unit)}始终等概率，不会降权、不会排除，也不需要刷新。`;
     } else if (noRepeat) {
-      note.innerHTML = `规则：抽过的${esc(unit)}会从池子里拿走，剩下的${esc(unit)}等概率抽取；到刷新周期或手动刷新后全部放回。`;
+      note.innerHTML = auto
+        ? `规则：抽过的${esc(unit)}会从池子里拿走，剩下的${esc(unit)}等概率抽取；${cycle}时全部放回，也可以在词库手动恢复。`
+        : `规则：抽过的${esc(unit)}会从池子里拿走，剩下的${esc(unit)}等概率抽取；自动刷新已关闭，只能在词库手动恢复。`;
     } else if (decayOn) {
-      note.innerHTML = `规则：所有${esc(unit)}初始概率相同。同一个${esc(unit)}在一个刷新周期内被抽到第 ${th} 次，权重乘以 ${s.decay}，之后每再满 ${th} 次再乘一次，其余${esc(unit)}因此相对上升。每 ${s.refreshDays || '—'} 天 ${hour} 刷新，概率全部恢复相同。`;
+      note.innerHTML = auto
+        ? `规则：所有${esc(unit)}初始概率相同。同一个${esc(unit)}在一个周期内被抽到第 ${th} 次，权重乘以 ${s.decay}，之后每再满 ${th} 次再乘一次；${cycle}时全部恢复相同。`
+        : `规则：所有${esc(unit)}初始概率相同。同一个${esc(unit)}被抽到第 ${th} 次，权重乘以 ${s.decay}，之后每再满 ${th} 次再乘一次；自动刷新已关闭，被抽次数不会自动清零。`;
     } else {
-      note.innerHTML = `规则：所有${esc(unit)}概率始终相同。`;
+      note.innerHTML = `规则：所有${esc(unit)}概率始终相同（降概率和抽过不再抽都没有开启），自动刷新不影响抽取结果。`;
     }
   }
 }
@@ -1672,6 +1711,12 @@ $('#wordList').addEventListener('click', (e) => {
     if (Array.isArray(set.drawn)) set.drawn = set.drawn.filter((x) => x !== id);
     save(); renderAll();
     toast(`「${word.text}」已恢复可抽`);
+    return;
+  }
+  if (act === 'toggle-disable') {
+    word.disabled = !word.disabled;
+    save(); renderAll();
+    toast(word.disabled ? `「${word.text}」已禁用，不参与抽取` : `「${word.text}」已恢复参与抽取`);
     return;
   }
   if (act === 'del') {
@@ -1912,14 +1957,14 @@ if (autoRefreshToggle) {
   });
 }
 
-const resetDrawnBtn = $('#resetDrawn');
-if (resetDrawnBtn) {
-  resetDrawnBtn.addEventListener('click', () => {
+const restoreAllBtn = $('#restoreAll');
+if (restoreAllBtn) {
+  restoreAllBtn.addEventListener('click', () => {
     const set = curSet();
     set.drawn = [];
     set.drawnPeriod = FW.periodStart(Date.now(), state.settings.resetHour, FW.refreshSpan(state.settings));
     save(); renderAll();
-    toast('已刷新：全部恢复可抽');
+    toast('已全部恢复可抽');
   });
 }
 
