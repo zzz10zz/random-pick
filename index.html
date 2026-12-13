@@ -2600,16 +2600,23 @@ else loadWebVersion();
 const NativeApp = (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
   ? (window.Capacitor.Plugins && window.Capacitor.Plugins.App)
   : null;
+function leaveApp() {
+  flushSave();
+  const U = window.Capacitor.Plugins && window.Capacitor.Plugins.Update;
+  if (U && U.leave) {
+    try { U.leave(); return; } catch (e) {}
+  }
+  if (NativeApp && NativeApp.exitApp) NativeApp.exitApp();
+}
+
 if (NativeApp && NativeApp.addListener) {
   NativeApp.addListener('backButton', () => {
     if (state.settings.backExitConfirm === false) {
-      flushSave();
-      NativeApp.exitApp();
+      leaveApp();
       return;
     }
     askConfirm('要退出应用吗？', () => {
-      flushSave();
-      NativeApp.exitApp();
+      leaveApp();
     });
   });
 }
