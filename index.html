@@ -434,6 +434,9 @@
   #wordsModeConfirm{ border:1px solid var(--ink); border-radius:999px; padding:8px 20px; font-size:14px; background:var(--surface); color:var(--ink); }
   .batch-bar .btn-sm{ font-size:14px; padding:8px 20px; }
   body.no-scroll{ overflow:hidden; }
+  *{ -webkit-tap-highlight-color:transparent; }
+  body{ -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  input, textarea, [contenteditable="true"]{ -webkit-user-select:text; user-select:text; }
   .set-clone{ background:var(--surface); border:1px solid var(--line); border-radius:999px; box-shadow:0 14px 32px rgba(0,0,0,.2); opacity:.96; z-index:200; pointer-events:none; }
   .sets-clone{ background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:0 16px 40px rgba(0,0,0,.2); opacity:.96; z-index:200; display:flex; align-items:center; gap:10px; padding:10px 12px; }
   input[type="checkbox"]{ accent-color:var(--ink); }
@@ -563,16 +566,7 @@
 
   <!-- ══ 设置 ══ -->
   <main class="view" id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-    <section class="block" style="margin-top:0">
-      <div class="block-head"><h3>列表管理</h3></div>
-      <div class="setrow">
-        <div>
-          <div class="set-label">所有方案</div>
-          <div class="set-desc">查看全部、长按拖动排序、删除。</div>
-        </div>
-        <button class="linkbtn" id="openSetsBtn" type="button">查看</button>
-      </div>
-    </section>
+    
 
     <section class="block" style="margin-top:0">
       <div class="block-head"><h3>当前方案</h3></div>
@@ -821,21 +815,6 @@
 <div class="dl-chip" id="dlChip" hidden>
   <span id="dlChipText">下载更新 0%</span>
   <i id="dlChipBar"></i>
-</div>
-
-<div class="modal" id="setsModal" hidden>
-  <div class="modal-card sets-card" role="dialog" aria-modal="true" aria-labelledby="setsTitle">
-    <h3 class="modal-title" id="setsTitle">列表管理</h3>
-    <p class="modal-sub">长按拖动排序，勾选后可删除。</p>
-    <div class="sets-list" id="setsList"></div>
-    <div class="modal-actions" style="justify-content:space-between">
-      <button class="btn-sm ghost" id="setsSelectAll" type="button">全选</button>
-      <div style="display:flex; gap:8px;">
-        <button class="btn-sm ghost danger" id="setsDeleteSel" type="button">删除所选</button>
-        <button class="btn-sm" id="setsClose" type="button">完成</button>
-      </div>
-    </div>
-  </div>
 </div>
 
 <div class="modal" id="guideModal" hidden>
@@ -1860,140 +1839,12 @@ function renderSets() {
 
 function renderAll() {
   renderSets();
-  renderSetManager();
   applyTexts();
   renderDraw();
   renderWords();
   renderSettings();
 }
 
-function renderSetManager() {
-  const box = $('#setsList');
-  if (!box) return;
-  const unit = state.settings.unitName || FW.DEFAULT_SETTINGS.unitName;
-  box.innerHTML = state.sets.map((s) => `
-    <div class="sets-row" data-mgid="${esc(s.id)}">
-      <label class="setmg-check"><input type="checkbox" data-mgcheck="${esc(s.id)}" aria-label="选择 ${esc(s.name)}"></label>
-      <div class="setmg-main">
-        <div class="setmg-name">${esc(s.name)}${s.id === state.activeSetId ? '<span class="setmg-active">当前</span>' : ''}</div>
-        <div class="setmg-sub">${s.words.length} ${esc(measureName())}${esc(unit)} · ${s.history.length} 条记录</div>
-      </div>
-      <button class="icon-btn" data-mgdel="${esc(s.id)}" type="button" aria-label="删除 ${esc(s.name)}">×</button>
-    </div>`).join('');
-}
-
-function setupSetsDrag() {
-  const list = $('#setsList');
-  if (!list) return;
-  let timer = null;
-  let dragEl = null;
-  let clone = null;
-  let startX = 0;
-  let startY = 0;
-  let pointerY = 0;
-  let top0 = 0;
-  let dragging = false;
-  let raf = null;
-  let suppressClick = false;
-
-  const stopLoop = () => { if (raf) { cancelAnimationFrame(raf); raf = null; } };
-
-  function step() {
-    if (!dragging || !clone) return;
-    const rect = list.getBoundingClientRect();
-    const edge = 56;
-    let speed = 0;
-    if (pointerY < rect.top + edge) speed = -Math.ceil((rect.top + edge - pointerY) / 6);
-    else if (pointerY > rect.bottom - edge) speed = Math.ceil((pointerY - (rect.bottom - edge)) / 6);
-    speed = Math.max(-18, Math.min(18, speed));
-    if (speed) list.scrollTop += speed;
-    clone.style.top = (top0 + (pointerY - startY)) + 'px';
-    const rows = Array.from(list.querySelectorAll('.sets-row'));
-    const prev = new Map(rows.map((r) => [r, r.getBoundingClientRect()]));
-    let target = null;
-    for (const r of rows) {
-      if (r === dragEl) continue;
-      const rr = r.getBoundingClientRect();
-      if (pointerY < rr.top + rr.height / 2) { target = r; break; }
-    }
-    if (target) { if (dragEl.nextElementSibling !== target) list.insertBefore(dragEl, target); }
-    else list.appendChild(dragEl);
-    rows.forEach((r) => {
-      if (r === dragEl) return;
-      const b = prev.get(r);
-      if (!b) return;
-      const a = r.getBoundingClientRect();
-      const dy = b.top - a.top;
-      if (Math.abs(dy) > 1) {
-        r.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 150, easing: 'ease-out' });
-      }
-    });
-    raf = requestAnimationFrame(step);
-  }
-
-  list.addEventListener('pointerdown', (e) => {
-    if (e.target.closest && e.target.closest('input,button')) return;
-    const row = e.target.closest ? e.target.closest('.sets-row') : null;
-    if (!row) return;
-    startX = e.clientX;
-    startY = e.clientY;
-    pointerY = e.clientY;
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => {
-      timer = null;
-      dragging = true;
-      dragEl = row;
-      const r = row.getBoundingClientRect();
-      top0 = r.top;
-      clone = row.cloneNode(true);
-      clone.classList.add('sets-clone');
-      clone.style.position = 'fixed';
-      clone.style.left = r.left + 'px';
-      clone.style.top = r.top + 'px';
-      clone.style.width = r.width + 'px';
-      document.body.appendChild(clone);
-      row.style.visibility = 'hidden';
-      try { row.setPointerCapture(e.pointerId); } catch (err) {}
-      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
-      raf = requestAnimationFrame(step);
-    }, 260);
-  });
-
-  list.addEventListener('pointermove', (e) => {
-    if (!dragging) {
-      if (timer && (Math.abs(e.clientY - startY) > 6 || Math.abs(e.clientX - startX) > 6)) { clearTimeout(timer); timer = null; }
-      return;
-    }
-    e.preventDefault();
-    pointerY = e.clientY;
-  });
-
-  const finish = () => {
-    if (timer) { clearTimeout(timer); timer = null; }
-    if (!dragging) return;
-    dragging = false;
-    suppressClick = true;
-    stopLoop();
-    if (clone) { clone.remove(); clone = null; }
-    if (dragEl) { dragEl.style.visibility = ''; }
-    const ids = Array.from(list.querySelectorAll('.sets-row')).map((r) => r.dataset.mgid);
-    dragEl = null;
-    const map = new Map(state.sets.map((s) => [s.id, s]));
-    const next = ids.map((id) => map.get(id)).filter(Boolean);
-    if (next.length === state.sets.length) {
-      const changed = next.some((s, i) => s.id !== state.sets[i].id);
-      if (changed) { state.sets = next; save(); renderSets(); toast('顺序已更新'); }
-    }
-  };
-  list.addEventListener('pointerup', finish);
-  list.addEventListener('pointercancel', finish);
-  list.addEventListener('click', (e) => {
-    if (suppressClick) { suppressClick = false; e.stopPropagation(); e.preventDefault(); }
-  }, true);
-  document.addEventListener('touchmove', (ev) => { if (dragging) ev.preventDefault(); }, { passive: false });
-}
-
-/* 长按拖动，调整套的排列顺序 */
 function setupSetDrag() {
   const bar = $('#setBar');
   if (!bar) return;
@@ -2054,12 +1905,12 @@ function setupSetDrag() {
       try { chip.setPointerCapture(e.pointerId); } catch (err) {}
       if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
       raf = requestAnimationFrame(step);
-    }, 220);
+    }, 260);
   });
 
   bar.addEventListener('pointermove', (e) => {
     if (!dragging) {
-      if (timer && (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8)) {
+      if (timer && (Math.abs(e.clientX - startX) > 6 || Math.abs(e.clientY - startY) > 6)) {
         clearTimeout(timer);
         timer = null;
       }
@@ -2470,62 +2321,6 @@ $('#setBar').addEventListener('click', (e) => {
   if (chip) switchSet(chip.dataset.setid);
 });
 
-const setsModal = $('#setsModal');
-if (setsModal) {
-  const openSets = () => {
-    renderSetManager();
-    document.body.classList.add('no-scroll');
-    setsModal.hidden = false;
-  };
-  const closeSets = () => {
-    setsModal.hidden = true;
-    document.body.classList.remove('no-scroll');
-  };
-  const openBtn = $('#openSetsBtn');
-  if (openBtn) openBtn.addEventListener('click', openSets);
-  const closeBtn = $('#setsClose');
-  if (closeBtn) closeBtn.addEventListener('click', closeSets);
-  setsModal.addEventListener('click', (e) => { if (e.target === setsModal) closeSets(); });
-  setupSetsDrag();
-
-  setsModal.addEventListener('click', (e) => {
-    const t = e.target;
-    if (t && t.id === 'setsSelectAll') {
-      const boxes = setsModal.querySelectorAll('[data-mgcheck]');
-      const all = boxes.length && Array.from(boxes).every((b) => b.checked);
-      boxes.forEach((b) => { b.checked = !all; });
-      return;
-    }
-    if (t && t.id === 'setsDeleteSel') {
-      const ids = Array.from(setsModal.querySelectorAll('[data-mgcheck]:checked')).map((b) => b.dataset.mgcheck);
-      if (!ids.length) { toast('先勾选要删除的方案'); return; }
-      if (ids.length >= state.sets.length) { toast('至少要保留一个方案'); return; }
-      askConfirm(`删除选中的 ${ids.length} 个方案？它们的词库和记录会一起删除，无法恢复。`, () => {
-        state.sets = state.sets.filter((s) => ids.indexOf(s.id) === -1);
-        if (ids.indexOf(state.activeSetId) !== -1) state.activeSetId = state.sets[0].id;
-        linkActiveSet();
-        save(); renderAll(); renderSetManager();
-        toast('已删除');
-      });
-      return;
-    }
-    const del = t.closest ? t.closest('[data-mgdel]') : null;
-    if (del) {
-      const id = del.dataset.mgdel;
-      if (state.sets.length <= 1) { toast('至少要保留一个方案'); return; }
-      const s = state.sets.find((x) => x.id === id);
-      if (!s) return;
-      askConfirm(`删除「${s.name}」？它的词库和记录会一起删除，无法恢复。`, () => {
-        state.sets = state.sets.filter((x) => x.id !== id);
-        if (state.activeSetId === id) state.activeSetId = state.sets[0].id;
-        linkActiveSet();
-        save(); renderAll(); renderSetManager();
-        toast('已删除');
-      });
-    }
-  });
-}
-
 const setNameInput = $('#setSetName');
 if (setNameInput) {
   const commitName = () => {
@@ -2819,6 +2614,11 @@ $('#clearAll').addEventListener('click', () => {
 /* ══════════════ 启动 ══════════════ */
 const initial = (location.hash || '').replace('#', '');
 showView(['draw', 'words', 'settings'].includes(initial) ? initial : 'draw');
+document.addEventListener('contextmenu', (e) => {
+  const t = e.target;
+  if (t && t.closest && t.closest('input,textarea')) return;
+  e.preventDefault();
+});
 bindHistoryEvents();
 if ($('#setBar')) setupSetDrag();
 
@@ -2835,7 +2635,6 @@ $$('.modal-card').forEach((card) => {
     if (!modal) return;
     if (modal.id === 'guideModal') { closeGuide(); return; }
     if (modal.id === 'exportModal') { closeExportModal(); return; }
-    if (modal.id === 'setsModal') { modal.hidden = true; document.body.classList.remove('no-scroll'); return; }
     modal.hidden = true;
   });
   card.appendChild(btn);
@@ -3088,7 +2887,7 @@ function guideHtml(isApp) {
     <ul>
       <li>顶部「＋」新建方案，每个方案有独立的词库、记录和设置</li>
       <li>顶部方案条可横向滑动，长按可直接拖动排序</li>
-      <li>设置 → 列表管理：查看全部方案，长按拖动排序，勾选删除</li>
+      <li>顶部方案条长按拖动即可调整顺序</li>
     </ul>
     <p><b>抽取规则</b></p>
     <ul>
