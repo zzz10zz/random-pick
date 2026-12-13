@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.zzz10zz.suijichouqu",
+    "sha256_cert_fingerprints": ["C1:4F:5B:B6:6A:B1:F8:57:53:2E:97:C6:A4:B2:43:5E:20:BB:72:37:68:D0:E9:5E:4F:F8:FE:73:F9:BD:9C:4B"]
+  }
+}]
