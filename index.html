@@ -969,11 +969,11 @@
       <div class="block-head"><h3>配色</h3></div>
       <div class="card palette-card">
         <div class="palette-options" role="group" aria-label="选择界面配色">
-          <button class="palette-option" type="button" data-palette="mono" aria-pressed="false"><span class="palette-dots" style="--dot-a:#f5f5f3;--dot-b:#fff;--dot-c:#777"><i></i><i></i><i></i></span><span>黑白简约</span></button>
-          <button class="palette-option" type="button" data-palette="green" aria-pressed="true"><span class="palette-dots" style="--dot-a:#f7fbf6;--dot-b:#fff;--dot-c:#d7e9d3"><i></i><i></i><i></i></span><span>浅绿色</span></button>
-          <button class="palette-option" type="button" data-palette="purple" aria-pressed="false"><span class="palette-dots" style="--dot-a:#f8f5fb;--dot-b:#fff;--dot-c:#d7c5e9"><i></i><i></i><i></i></span><span>浅紫色</span></button>
-          <button class="palette-option" type="button" data-palette="blue" aria-pressed="false"><span class="palette-dots" style="--dot-a:#f3f8fc;--dot-b:#fff;--dot-c:#c1dced"><i></i><i></i><i></i></span><span>浅蓝色</span></button>
-          <button class="palette-option" type="button" data-palette="pink" aria-pressed="false"><span class="palette-dots" style="--dot-a:#fcf5f7;--dot-b:#fff;--dot-c:#f2d2de"><i></i><i></i><i></i></span><span>浅粉色</span></button>
+          <button class="palette-option" type="button" data-palette="mono" aria-pressed="false"><span class="palette-dots" style="--dot-a:#f5f5f3;--dot-b:#fff;--dot-c:#777"><i></i><i></i><i></i></span><span>黑白</span></button>
+          <button class="palette-option" type="button" data-palette="green" aria-pressed="true"><span class="palette-dots" style="--dot-a:#fbfdfb;--dot-b:#fff;--dot-c:#e4f0e1"><i></i><i></i><i></i></span><span>浅绿色</span></button>
+          <button class="palette-option" type="button" data-palette="purple" aria-pressed="false"><span class="palette-dots" style="--dot-a:#fcfaff;--dot-b:#fff;--dot-c:#e8def3"><i></i><i></i><i></i></span><span>浅紫色</span></button>
+          <button class="palette-option" type="button" data-palette="blue" aria-pressed="false"><span class="palette-dots" style="--dot-a:#f9fcfe;--dot-b:#fff;--dot-c:#d9e9f4"><i></i><i></i><i></i></span><span>浅蓝色</span></button>
+          <button class="palette-option" type="button" data-palette="pink" aria-pressed="false"><span class="palette-dots" style="--dot-a:#fffafb;--dot-b:#fff;--dot-c:#f8e5ec"><i></i><i></i><i></i></span><span>浅粉色</span></button>
         </div>
         <p class="palette-note">页面背景、卡片和按钮会同步切换，文字保持黑色与灰色。</p>
       </div>
@@ -1682,10 +1682,10 @@ function mixHexColor(a, b, ratio) {
 
 const APP_PALETTES = {
   mono:{bg:'#f5f5f3',surface:'#fff',soft:'#ededeb',soft2:'#e5e5e3',line:'#dededb',line2:'#c9c9c6',accent:'#e5e5e2',strong:'#666663',accentSoft:'#ededeb'},
-  green:{bg:'#f7fbf6',surface:'#ffffff',soft:'#f1f7ef',soft2:'#eaf3e8',line:'#e3ece0',line2:'#d4e2d0',accent:'#d7e9d3',strong:'#779779',accentSoft:'#edf5eb'},
-  purple:{bg:'#f8f5fb',surface:'#fff',soft:'#f0eaf7',soft2:'#e9e0f2',line:'#e5daef',line2:'#d6c7e5',accent:'#d7c5e9',strong:'#735c8b',accentSoft:'#efe8f5'},
-  blue:{bg:'#f3f8fc',surface:'#fff',soft:'#e9f2f8',soft2:'#e0ecf5',line:'#d9e6ef',line2:'#c4d9e8',accent:'#c1dced',strong:'#52718b',accentSoft:'#e7f0f7'},
-  pink:{bg:'#fcf5f7',surface:'#fff',soft:'#f7eaf0',soft2:'#f1dfe7',line:'#eddde4',line2:'#dfc4d0',accent:'#f2d2de',strong:'#86596a',accentSoft:'#f5e7ed'}
+  green:{bg:'#fbfdfb',surface:'#ffffff',soft:'#f6faf4',soft2:'#f1f7ef',line:'#edf3eb',line2:'#e2ebe0',accent:'#e4f0e1',strong:'#8ca98c',accentSoft:'#f2f8f0'},
+  purple:{bg:'#fcfaff',surface:'#fff',soft:'#f7f3fa',soft2:'#f1ebf6',line:'#eee7f3',line2:'#e3daed',accent:'#e8def3',strong:'#8c779e',accentSoft:'#f5f0f8'},
+  blue:{bg:'#f9fcfe',surface:'#fff',soft:'#f2f8fb',soft2:'#ebf4f8',line:'#e6eff4',line2:'#d7e6ef',accent:'#d9e9f4',strong:'#718da3',accentSoft:'#f1f7fa'},
+  pink:{bg:'#fffafb',surface:'#fff',soft:'#fcf5f8',soft2:'#f9eef3',line:'#f2e5eb',line2:'#ead5df',accent:'#f8e5ec',strong:'#9a7886',accentSoft:'#fbf3f6'}
 };
 function applyThemeColor() {
   const name = state.app && APP_PALETTES[state.app.palette] ? state.app.palette : 'green';
