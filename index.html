@@ -775,7 +775,8 @@
   .palette-dots i{ width:13px; height:22px; border-radius:5px; background:var(--dot-a); border:1px solid rgba(0,0,0,.05); }
   .palette-dots i:nth-child(2){ background:var(--dot-b); }
   .palette-dots i:nth-child(3){ background:var(--dot-c); }
-  .palette-note{ margin:12px 0 0; color:var(--ink3); font-size:12px; }
+  .palette-card{ padding:12px; }
+  .palette-note{ margin:10px 2px 0; padding-top:10px; border-top:1px solid var(--line); color:var(--ink3); font-size:12px; line-height:1.5; }
   .bulk-toolbar{
     display:flex; flex-direction:column; gap:11px;
     width:100%; margin:0 0 12px; padding:13px;
@@ -841,7 +842,8 @@
   .palette-dots i{ width:13px; height:22px; border-radius:5px; background:var(--dot-a); border:1px solid rgba(0,0,0,.05); }
   .palette-dots i:nth-child(2){ background:var(--dot-b); }
   .palette-dots i:nth-child(3){ background:var(--dot-c); }
-  .palette-note{ margin:12px 0 0; color:var(--ink3); font-size:12px; }
+  .palette-card{ padding:12px; }
+  .palette-note{ margin:10px 2px 0; padding-top:10px; border-top:1px solid var(--line); color:var(--ink3); font-size:12px; line-height:1.5; }
   .bulk-toolbar{ padding:11px; border-radius:16px; }
     .bulk-toolbar-info{ align-items:flex-start; }
     .bulk-toolbar-actions{ gap:6px; }
@@ -975,7 +977,7 @@
           <button class="palette-option" type="button" data-palette="blue" aria-pressed="false"><span class="palette-dots" style="--dot-a:#f9fcfe;--dot-b:#fff;--dot-c:#d9e9f4"><i></i><i></i><i></i></span><span>浅蓝</span></button>
           <button class="palette-option" type="button" data-palette="pink" aria-pressed="false"><span class="palette-dots" style="--dot-a:#fffafb;--dot-b:#fff;--dot-c:#f8e5ec"><i></i><i></i><i></i></span><span>浅粉</span></button>
         </div>
-        <p class="palette-note">页面背景、卡片和按钮会同步切换，文字保持黑色与灰色。</p>
+        <p class="palette-note">背景、卡片和按钮会一起换色，文字保持黑灰。</p>
       </div>
     </section>
 
