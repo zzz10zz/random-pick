@@ -402,8 +402,9 @@
   .guide-card{ max-height:82vh; display:flex; flex-direction:column; }
   .guide-body{ overflow:auto; font-size:14px; line-height:1.8; color:var(--ink2); margin:0 0 16px; }
   .guide-body p{ margin:0 0 10px; }
-  .guide-body ul{ margin:0 0 10px; padding-left:20px; }
+  .guide-body ul,.guide-body ol{ margin:0 0 10px; padding-left:20px; }
   .guide-body li{ margin:0 0 6px; }
+  .guide-body ol{ list-style-position:outside; }
   .guide-tip{ color:var(--ink3); font-size:12.5px; }
   .guide-body a{ color:var(--ink); text-decoration:underline; text-underline-offset:2px; }
   .setmg-check{ display:flex; align-items:center; flex:none; }\n  .setmg-check input{ width:16px; height:16px; accent-color:var(--ink); }\n  .setmg-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
@@ -3398,43 +3399,57 @@ const GUIDE_KEY = 'word-picker.guide.v1';
 function guideHtml(isApp) {
   const web = 'https://zzz10zz.github.io/random-pick/';
   const base = `
-    <p><b>快速开始</b><br>在「词库」添加要抽取的内容，回到「抽取」页点按钮即可。每次结果会自动记入下方记录。</p>
+    <p>先在「词库」添加内容，再到「抽取」页开始抽取。每次结果会自动保存到抽取记录。</p>
+
+    <p><b>开始使用</b></p>
+    <ol>
+      <li>在「词库」输入一项内容，点击「添加」或按回车。详情是可选的，不会参与抽取。</li>
+      <li>回到「抽取」页，点击抽取按钮。需要一次抽多个时，可在「设置」里调整数量。</li>
+      <li>结果会显示在抽取页，并按日期保存在下方的记录中。</li>
+    </ol>
+
+    <p><b>方案与词库</b></p>
     <ul>
-      <li>添加内容时可填写一行详情；详情不会影响抽取。</li>
-      <li>方案条末尾的「＋ 新建」可创建独立方案，每套方案有自己的词库、记录和规则。</li>
-      <li>在「设置」中可以更改每次抽取数量和标题。</li>
+      <li>顶部方案栏切换不同方案；点「＋ 新建」可创建方案。每个方案有独立的词库、抽取记录和抽取规则。</li>
+      <li>词库按拼音排序，也支持搜索。可以编辑内容、禁用单项或删除单项。</li>
+      <li>禁用的内容会保留在词库，但不会被抽到；重新启用即可恢复。删除后无法恢复。</li>
+      <li>批量操作时先点「批量禁用」或「批量删除」，再选择内容并确认。「全选本页」只选择当前页。</li>
     </ul>
-    <p><b>词库与批量操作</b></p>
-    <ul>
-      <li>词库支持拼音排序、模糊搜索、单项编辑、禁用和删除。</li>
-      <li>批量禁用或删除后，勾选要处理的内容，再用选择栏中的按钮确认；「全选本页」只选择当前页。</li>
-      <li>禁用内容会留在词库，可随时恢复；删除内容无法恢复。</li>
-    </ul>
+
     <p><b>抽取规则</b></p>
     <ul>
-      <li>「固定平均概率」让所有可抽内容始终等概率。</li>
-      <li>「抽过不再抽」会暂时移出已抽内容；刷新后可抽内容恢复。</li>
-      <li>「抽到多次后降概率」会降低近期重复抽中的内容权重。</li>
-      <li>自动刷新按设置的周期和时间恢复概率与已抽状态；关闭后需要手动恢复。</li>
+      <li>「每次抽取数量」决定一次抽取几项。</li>
+      <li>「固定平均概率」开启后，所有可抽内容始终等概率，其他概率规则会停用。</li>
+      <li>「抽过的下次不再抽」会暂时移出已抽内容；手动或自动刷新后重新放回。</li>
+      <li>「抽到多次后降概率」会在同一刷新周期内降低重复抽中内容的权重。</li>
+      <li>自动刷新按设置的周期和时间恢复已抽状态与概率；关闭后可在词库中手动恢复。</li>
     </ul>
-    <p><b>记录、配色与备份</b></p>
+
+    <p><b>抽取记录</b></p>
     <ul>
-      <li>记录按日期分组，可翻页或单条删除；点「批量删除」后可全选本页、勾选多条并确认删除。</li>
-      <li>「设置」→「配色」可选择黑白简约、浅绿、浅紫、浅蓝或浅粉。配色会保存在本机，也会随备份导出；文字始终保持黑色和灰色。</li>
-      <li>导出可选择全部方案或当前方案，以及是否包含抽取记录；导入会覆盖备份中对应的内容。</li>
-      <li>数据保存在当前浏览器或 App 内。换设备、清除数据或卸载 App 前请先导出备份。</li>
+      <li>点日期切换记录日期；记录较多时可用「上一页」和「下一页」。</li>
+      <li>点某条记录旁的「×」可单独删除。点「批量删除」后，可勾选记录或全选本页，再确认删除。</li>
+      <li>「清空记录」会删除当前方案的全部抽取记录，也会清除基于记录统计的抽取次数。</li>
+    </ul>
+
+    <p><b>外观、版本与备份</b></p>
+    <ul>
+      <li>在「设置」→「外观」可选黑白、浅绿、浅紫、浅蓝或浅粉配色；文字保持黑色和灰色。</li>
+      <li>「设置」→「关于」会显示当前版本。备份前可选择全部方案或当前方案，并选择是否包含词库、设置和抽取记录。</li>
+      <li>导入备份会覆盖文件中对应方案和内容。换设备、清除浏览器数据或卸载 App 前，建议先导出备份。</li>
+      <li>数据保存在当前设备的 App 或浏览器中，不会自动在 App 和网页版之间同步。</li>
     </ul>`;
   const platform = isApp ? `
-    <p><b>App 版</b></p>
+    <p><b>App 使用提示</b></p>
     <ul>
-      <li>可在应用内检查并安装更新。</li>
-      <li>手机返回键可设置为先确认退出。</li>
-      <li>网页版地址：<a href="${web}" target="_blank" rel="noopener">${web}</a></li>
+      <li>在「设置」→「关于」点击「检查更新」，可检查并安装 App 更新。</li>
+      <li>可在「关于」设置手机返回键是否先确认退出。</li>
+      <li>网页版地址：<a href="${web}" target="_blank" rel="noopener">打开网页版</a></li>
     </ul>` : `
-    <p><b>网页版</b></p>
+    <p><b>网页版使用提示</b></p>
     <ul>
-      <li>刷新页面即可使用最新版本。</li>
-      <li>需要 App 版时，可从 <a href="https://github.com/zzz10zz/random-pick/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 下载。</li>
+      <li>网页版显示当前网页版本；刷新页面可加载最新网页。</li>
+      <li>网页版与 App 的本机数据相互独立。需要 App 时，可从 <a href="https://github.com/zzz10zz/random-pick/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 下载。</li>
     </ul>`;
   return base + platform;
 }
