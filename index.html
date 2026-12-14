@@ -726,16 +726,6 @@
     border:1px solid var(--line); border-radius:14px;
     background:var(--soft); cursor:pointer; -webkit-tap-highlight-color:transparent;
   }
-  .color-control input[type="color"]{
-    appearance:none; -webkit-appearance:none; width:38px; height:34px;
-    padding:0; border:0; border-radius:10px; background:transparent; cursor:pointer;
-  }
-  .color-control input[type="color"]::-webkit-color-swatch-wrapper{ padding:0; }
-  .color-control input[type="color"]::-webkit-color-swatch{ border:0; border-radius:8px; }
-  .color-value{
-    min-width:66px; color:var(--ink2); font:600 11px var(--mono);
-    letter-spacing:.045em; font-variant-numeric:tabular-nums;
-  }
   .switch input:checked + .switch-track{ background:var(--accent); border-color:var(--accent); }
   .draw-btn,.set-chip[aria-pressed="true"]{ color:var(--accent-contrast,#fff); }
   .draw-btn{ box-shadow:0 8px 18px var(--accent-shadow,rgba(85,123,96,.24)); }
@@ -748,7 +738,7 @@
   #modal .modal-actions button{ min-height:46px; border-radius:14px; }
   #modal #modalCancel{ background:var(--soft); border-color:var(--soft); color:var(--ink2); }
   #modal #modalOk{ background:var(--accent); border-color:var(--accent); color:var(--accent-contrast,#fff); }
-  #modal[data-destructive="true"] #modalOk{ background:#b75d50; border-color:#b75d50; color:#fff; }
+  #modal[data-destructive="true"] #modalOk{ background:var(--accent); border-color:var(--accent); color:var(--accent-contrast,#27312a); }
   @media(max-width:640px){
     .top{ justify-content:flex-end; border-bottom:0; padding:2px 0 0; margin-bottom:10px; }
     .top-left{ margin-left:0; }
@@ -772,13 +762,20 @@
     text-decoration:none; font-size:13px;
   }
   .batch-start-toolbar .linkbtn.danger{
-    color:#a4574d; background:#fbf0ed; border-color:#edd8d3;
+    color:var(--ink2); background:var(--surface); border-color:var(--line);
   }
   /* Keep history dates and appearance controls in the same palette. */
   .datechip[aria-pressed="true"]{ background:var(--accent-soft); color:var(--ink); border-color:var(--line2); }
   .datechip[aria-pressed="true"] i{ color:var(--ink2); opacity:1; }
-  .appearance-card .setrow + .setrow{ border-top:1px solid var(--line); }
-  .appearance-note{ margin:2px 0 0; color:var(--ink3); font-size:12px; }
+  .palette-options{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .palette-option{ display:flex; align-items:center; gap:10px; min-height:54px; padding:9px 11px; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink2); text-align:left; font-size:13px; font-weight:600; transition:border-color .15s,background .15s,transform .08s; }
+  .palette-option[aria-pressed="true"]{ border-color:var(--accent-strong); background:var(--accent-soft); color:var(--ink); }
+  .palette-option:active{ transform:scale(.98); }
+  .palette-dots{ display:flex; gap:3px; flex:none; }
+  .palette-dots i{ width:13px; height:22px; border-radius:5px; background:var(--dot-a); border:1px solid rgba(0,0,0,.05); }
+  .palette-dots i:nth-child(2){ background:var(--dot-b); }
+  .palette-dots i:nth-child(3){ background:var(--dot-c); }
+  .palette-note{ margin:12px 0 0; color:var(--ink3); font-size:12px; }
   .bulk-toolbar{
     display:flex; flex-direction:column; gap:11px;
     width:100%; margin:0 0 12px; padding:13px;
@@ -810,11 +807,11 @@
   .bulk-confirm{ margin-left:auto; background:var(--accent); border-color:var(--accent); color:var(--accent-contrast,#fff); }
   .bulk-confirm:disabled{ opacity:.42; cursor:not-allowed; box-shadow:none; }
   .bulk-confirm:not(:disabled){ box-shadow:0 4px 12px var(--accent-shadow,rgba(85,123,96,.2)); }
-  .bulk-danger{ background:#b75d50; border-color:#b75d50; color:#fff; }
-  .bulk-confirm.bulk-danger:not(:disabled){ box-shadow:0 4px 12px rgba(183,93,80,.2); }
-  #wordsModeBar[data-mode="delete"]{ background:#fffaf8; border-color:#ecd9d4; }
+  .bulk-danger{ background:var(--accent); border-color:var(--accent); color:var(--accent-contrast,#27312a); }
+  .bulk-confirm.bulk-danger:not(:disabled){ box-shadow:0 4px 12px var(--accent-shadow); }
+  #wordsModeBar[data-mode="delete"]{ background:var(--surface); border-color:var(--line); }
   #wordsModeBar[data-mode="delete"] .bulk-toolbar-count,
-  .history-bulk-toolbar .bulk-toolbar-count{ background:#fbefeb; color:#a4574d; }
+  .history-bulk-toolbar .bulk-toolbar-count{ background:var(--accent-soft); color:var(--accent-strong); }
   .datechip[aria-pressed="true"]{
     background:var(--accent-soft); color:var(--accent-strong); border-color:var(--accent);
     box-shadow:inset 0 0 0 1px rgba(73,117,79,.08);
@@ -836,8 +833,15 @@
     /* Keep history dates and appearance controls in the same palette. */
   .datechip[aria-pressed="true"]{ background:var(--accent-soft); color:var(--ink); border-color:var(--line2); }
   .datechip[aria-pressed="true"] i{ color:var(--ink2); opacity:1; }
-  .appearance-card .setrow + .setrow{ border-top:1px solid var(--line); }
-  .appearance-note{ margin:2px 0 0; color:var(--ink3); font-size:12px; }
+  .palette-options{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .palette-option{ display:flex; align-items:center; gap:10px; min-height:54px; padding:9px 11px; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink2); text-align:left; font-size:13px; font-weight:600; transition:border-color .15s,background .15s,transform .08s; }
+  .palette-option[aria-pressed="true"]{ border-color:var(--accent-strong); background:var(--accent-soft); color:var(--ink); }
+  .palette-option:active{ transform:scale(.98); }
+  .palette-dots{ display:flex; gap:3px; flex:none; }
+  .palette-dots i{ width:13px; height:22px; border-radius:5px; background:var(--dot-a); border:1px solid rgba(0,0,0,.05); }
+  .palette-dots i:nth-child(2){ background:var(--dot-b); }
+  .palette-dots i:nth-child(3){ background:var(--dot-c); }
+  .palette-note{ margin:12px 0 0; color:var(--ink3); font-size:12px; }
   .bulk-toolbar{ padding:11px; border-radius:16px; }
     .bulk-toolbar-info{ align-items:flex-start; }
     .bulk-toolbar-actions{ gap:6px; }
@@ -856,7 +860,7 @@
   }
   #wordsModeConfirm.bulk-confirm:disabled{ opacity:.42; cursor:not-allowed; }
   #wordsModeBar[data-mode="delete"] #wordsModeConfirm.bulk-confirm{
-    background:#b75d50; border-color:#b75d50; color:#fff;
+    background:var(--accent); border-color:var(--accent); color:var(--accent-contrast,#27312a);
   }
 
 </style>
@@ -962,29 +966,16 @@
     
 
     <section class="block" style="margin-top:0">
-      <div class="block-head"><h3>外观</h3></div>
-      <div class="card appearance-card">
-        <div class="setrow">
-          <div>
-            <div class="set-label">背景颜色</div>
-            <div class="set-desc">调整页面底色，卡片和气泡保持独立配色。</div>
-          </div>
-          <label class="color-control" for="setBackgroundColor">
-            <input type="color" id="setBackgroundColor" value="#f1f7ef" aria-label="选择背景颜色">
-            <span class="color-value" id="backgroundColorValue">#F1F7EF</span>
-          </label>
+      <div class="block-head"><h3>配色</h3></div>
+      <div class="card palette-card">
+        <div class="palette-options" role="group" aria-label="选择界面配色">
+          <button class="palette-option" type="button" data-palette="mono" aria-pressed="false"><span class="palette-dots" style="--dot-a:#f5f5f3;--dot-b:#fff;--dot-c:#777"><i></i><i></i><i></i></span><span>黑白简约</span></button>
+          <button class="palette-option" type="button" data-palette="green" aria-pressed="true"><span class="palette-dots" style="--dot-a:#f4f9f2;--dot-b:#fff;--dot-c:#b8d9b4"><i></i><i></i><i></i></span><span>浅绿色</span></button>
+          <button class="palette-option" type="button" data-palette="purple" aria-pressed="false"><span class="palette-dots" style="--dot-a:#f8f5fb;--dot-b:#fff;--dot-c:#d7c5e9"><i></i><i></i><i></i></span><span>浅紫色</span></button>
+          <button class="palette-option" type="button" data-palette="blue" aria-pressed="false"><span class="palette-dots" style="--dot-a:#f3f8fc;--dot-b:#fff;--dot-c:#c1dced"><i></i><i></i><i></i></span><span>浅蓝色</span></button>
+          <button class="palette-option" type="button" data-palette="pink" aria-pressed="false"><span class="palette-dots" style="--dot-a:#fcf5f7;--dot-b:#fff;--dot-c:#f2d2de"><i></i><i></i><i></i></span><span>浅粉色</span></button>
         </div>
-        <div class="setrow">
-          <div>
-            <div class="set-label">气泡颜色</div>
-            <div class="set-desc">调整卡片、记录和弹框等内容区域的颜色。</div>
-          </div>
-          <label class="color-control" for="setBubbleColor">
-            <input type="color" id="setBubbleColor" value="#e8f2e6" aria-label="选择气泡颜色">
-            <span class="color-value" id="bubbleColorValue">#E8F2E6</span>
-          </label>
-        </div>
-        <p class="appearance-note">文字始终保持黑色与灰色，保证阅读清晰。</p>
+        <p class="palette-note">页面背景、卡片和按钮会同步切换，文字保持黑色与灰色。</p>
       </div>
     </section>
 
@@ -1392,7 +1383,7 @@ const FW = (function () {
   }
   function emptyState() {
     const s = newSet('默认');
-    return { version: 2, activeSetId: s.id, sets: [s], app: { name: '随机抽取', icon: '', themeColor: '#86b989', backgroundColor: '#f1f7ef', bubbleColor: '#e8f2e6' } };
+    return { version: 2, activeSetId: s.id, sets: [s], app: { name: '随机抽取', icon: '', palette: 'green' } };
   }
   function normalizeWords(rawWords) {
     const out = [];
@@ -1503,7 +1494,7 @@ const FW = (function () {
     return state;
   }
   function normalizeApp(rawApp) {
-    const out = { name: '随机抽取', icon: '', themeColor: '#86b989', backgroundColor: '#f1f7ef', bubbleColor: '#e8f2e6' };
+    const out = { name: '随机抽取', icon: '', palette: 'green' };
     const a = rawApp && typeof rawApp === 'object' ? rawApp : {};
     if (typeof a.name === 'string') {
       const n = a.name.trim().slice(0, 30);
@@ -1512,11 +1503,7 @@ const FW = (function () {
     if (typeof a.icon === 'string' && /^data:image\//.test(a.icon) && a.icon.length < 32e6) {
       out.icon = a.icon;
     }
-    if (typeof a.themeColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.themeColor)) {
-      out.themeColor = a.themeColor.toLowerCase();
-    }
-    if (typeof a.backgroundColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.backgroundColor)) out.backgroundColor = a.backgroundColor.toLowerCase();
-    if (typeof a.bubbleColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.bubbleColor)) out.bubbleColor = a.bubbleColor.toLowerCase();
+    if (['mono', 'green', 'purple', 'blue', 'pink'].includes(a.palette)) out.palette = a.palette;
     return out;
   }
 
@@ -1693,47 +1680,27 @@ function mixHexColor(a, b, ratio) {
   return '#' + ca.map((v, i) => Math.round(v * (1 - ratio) + cb[i] * ratio).toString(16).padStart(2, '0')).join('');
 }
 
+const APP_PALETTES = {
+  mono:{bg:'#f5f5f3',surface:'#fff',soft:'#ededeb',soft2:'#e5e5e3',line:'#dededb',line2:'#c9c9c6',accent:'#e5e5e2',strong:'#666663',accentSoft:'#ededeb'},
+  green:{bg:'#f4f9f2',surface:'#fff',soft:'#eaf3e8',soft2:'#e2eee0',line:'#dce9d9',line2:'#c8ddc4',accent:'#b8d9b4',strong:'#527a55',accentSoft:'#e8f2e6'},
+  purple:{bg:'#f8f5fb',surface:'#fff',soft:'#f0eaf7',soft2:'#e9e0f2',line:'#e5daef',line2:'#d6c7e5',accent:'#d7c5e9',strong:'#735c8b',accentSoft:'#efe8f5'},
+  blue:{bg:'#f3f8fc',surface:'#fff',soft:'#e9f2f8',soft2:'#e0ecf5',line:'#d9e6ef',line2:'#c4d9e8',accent:'#c1dced',strong:'#52718b',accentSoft:'#e7f0f7'},
+  pink:{bg:'#fcf5f7',surface:'#fff',soft:'#f7eaf0',soft2:'#f1dfe7',line:'#eddde4',line2:'#dfc4d0',accent:'#f2d2de',strong:'#86596a',accentSoft:'#f5e7ed'}
+};
 function applyThemeColor() {
-  const valid = (value, fallback) => /^#[0-9a-f]{6}$/i.test(value || '') ? value.toLowerCase() : fallback;
-  const background = valid(state.app && state.app.backgroundColor, '#f1f7ef');
-  const bubble = valid(state.app && state.app.bubbleColor, '#e8f2e6');
-  const toLum = (hex) => {
-    const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-    const linear = rgb.map((n) => n <= .04045 ? n / 12.92 : Math.pow((n + .055) / 1.055, 2.4));
-    return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
-  };
-  const accent = toLum(bubble) > .34
-    ? mixHexColor(bubble, '#263329', .52)
-    : mixHexColor(bubble, '#ffffff', .5);
-  const contrast = toLum(accent) > .38 ? '#111111' : '#ffffff';
-  const soft = mixHexColor(background, bubble, .5);
-  const line = mixHexColor(bubble, '#667466', .16);
-  const line2 = mixHexColor(bubble, '#526052', .27);
-  const rgb = [1, 3, 5].map((i) => parseInt(accent.slice(i, i + 2), 16));
+  const name = state.app && APP_PALETTES[state.app.palette] ? state.app.palette : 'green';
+  const p = APP_PALETTES[name];
+  const rgb = [1,3,5].map((i) => parseInt(p.strong.slice(i,i+2),16));
   const root = document.documentElement;
-  root.style.setProperty('--bg', background);
-  root.style.setProperty('--surface', bubble);
-  root.style.setProperty('--soft', soft);
-  root.style.setProperty('--soft2', mixHexColor(background, bubble, .72));
-  root.style.setProperty('--line', line);
-  root.style.setProperty('--line2', line2);
-  root.style.setProperty('--ink', '#111111');
-  root.style.setProperty('--ink2', '#57574f');
-  root.style.setProperty('--ink3', '#85857e');
-  root.style.setProperty('--accent', accent);
-  root.style.setProperty('--warm', accent);
-  root.style.setProperty('--accent-strong', accent);
-  root.style.setProperty('--accent-soft', mixHexColor(background, bubble, .62));
-  root.style.setProperty('--accent-contrast', contrast);
-  root.style.setProperty('--accent-shadow', 'rgba(' + rgb.join(',') + ',.22)');
+  [['--bg',p.bg],['--surface',p.surface],['--soft',p.soft],['--soft2',p.soft2],
+   ['--line',p.line],['--line2',p.line2],['--ink','#111111'],['--ink2','#57574f'],
+   ['--ink3','#85857e'],['--accent',p.accent],['--warm',p.strong],
+   ['--accent-strong',p.strong],['--accent-soft',p.accentSoft],
+   ['--accent-contrast','#27312a'],['--accent-shadow','rgba('+rgb.join(',')+',.18)']]
+    .forEach(([key,value]) => root.style.setProperty(key,value));
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = background;
-  [['setBackgroundColor', 'backgroundColorValue', background],
-   ['setBubbleColor', 'bubbleColorValue', bubble]].forEach(([inputId, valueId, color]) => {
-    const input = $('#' + inputId), value = $('#' + valueId);
-    if (input && input.value.toLowerCase() !== color) input.value = color;
-    if (value) value.textContent = color.toUpperCase();
-  });
+  if (meta) meta.content = p.bg;
+  $$('.palette-option').forEach((button) => button.setAttribute('aria-pressed',String(button.dataset.palette === name)));
 }
 
 function applyTexts() {
@@ -2245,10 +2212,7 @@ function renderSettings() {
   $('#setHour').value = s.resetHour;
   $('#setThreshold').value = s.threshold || FW.DEFAULT_SETTINGS.threshold;
   $('#setTitle').value = s.title || '';
-  const backgroundInput = $('#setBackgroundColor');
-  if (backgroundInput) backgroundInput.value = state.app.backgroundColor || '#f1f7ef';
-  const bubbleInput = $('#setBubbleColor');
-  if (bubbleInput) bubbleInput.value = state.app.bubbleColor || '#e8f2e6';
+  $('.palette-option').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.palette === (state.app.palette || 'green'))));
   $('#setPoolName').value = s.poolName || FW.DEFAULT_SETTINGS.poolName;
   $('#setUnit').value = s.unitName || FW.DEFAULT_SETTINGS.unitName;
   const measureEl = $('#setMeasure');
@@ -3147,16 +3111,12 @@ $$('.modal-card').forEach((card) => {
   });
   card.appendChild(btn);
 });
-[['setBackgroundColor', 'backgroundColor'], ['setBubbleColor', 'bubbleColor']].forEach(([id, key]) => {
-  const input = $('#' + id);
-  if (!input) return;
-  input.addEventListener('input', () => {
-    state.app[key] = input.value.toLowerCase();
-    applyThemeColor();
-    scheduleSave();
-  });
-  input.addEventListener('change', flushSave);
-});
+$('.palette-option').forEach((button) => button.addEventListener('click', () => {
+  state.app.palette = button.dataset.palette;
+  applyThemeColor();
+  scheduleSave();
+  renderAll();
+}));
 
 renderAll();
 save({ silent: true }); // 首次打开时把初始状态落盘
@@ -3408,10 +3368,10 @@ function guideHtml(isApp) {
       <li>「抽到多次后降概率」会降低近期重复抽中的内容权重。</li>
       <li>自动刷新按设置的周期和时间恢复概率与已抽状态；关闭后需要手动恢复。</li>
     </ul>
-    <p><b>记录、外观与备份</b></p>
+    <p><b>记录、配色与备份</b></p>
     <ul>
       <li>记录按日期分组，可翻页、单条删除，也可全选本页或删除所选记录。</li>
-      <li>「设置」→「外观」可分别调整背景色和气泡色，黑灰文字保持不变；颜色会保存在本机，也会随备份导出。</li>
+      <li>「设置」→「配色」可选择黑白简约、浅绿色、浅紫色、浅蓝色或浅粉色。配色会保存在本机，也会随备份导出；文字始终保持黑色和灰色。</li>
       <li>导出可选择全部方案或当前方案，以及是否包含抽取记录；导入会覆盖备份中对应的内容。</li>
       <li>数据保存在当前浏览器或 App 内。换设备、清除数据或卸载 App 前请先导出备份。</li>
     </ul>`;
