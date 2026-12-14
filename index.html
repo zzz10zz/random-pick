@@ -868,9 +868,12 @@
 
   /* 抽取记录：让复选框、时间和多条结果在窄屏上对齐。 */
   #history .rec{
-    grid-template-columns:22px 44px minmax(0,1fr) 28px;
+    grid-template-columns:44px minmax(0,1fr) 28px;
     gap:8px; align-items:start; padding:12px 10px;
   }
+  #history .rec.is-batch{ grid-template-columns:22px 44px minmax(0,1fr); }
+  .history-actions{ display:flex; align-items:center; justify-content:flex-end; gap:12px; flex:none; }
+  .history-actions .linkbtn{ white-space:nowrap; }
   #history .rec-check{
     display:grid; place-items:start center; min-height:30px; margin:0; padding:3px 0 0;
   }
@@ -936,7 +939,10 @@
     <section class="block">
       <div class="block-head">
         <h3>抽取记录<span class="hist-count" id="historyCount"></span></h3>
-        <button class="linkbtn" id="clearHistory" type="button" hidden>清空记录</button>
+        <div class="history-actions">
+          <button class="linkbtn" id="historyBatchStart" type="button" hidden>批量删除</button>
+          <button class="linkbtn" id="clearHistory" type="button" hidden>清空记录</button>
+        </div>
       </div>
       <div id="history"></div>
     </section>
@@ -1555,6 +1561,7 @@ let lastPicked = [];
 let rolling = false;
 let histView = { key: null, page: 0 };
 let histSel = new Set();
+let historyBatchMode = false;
 const HIST_PAGE_SIZE = 5;
 
 /* ── 多个方案：state.sets + activeSetId，words/history/settings 代理到当前套 ── */
@@ -1582,6 +1589,7 @@ function switchSet(id) {
   histView = { key: null, page: 0 };
   wordsView = { page: 0, query: '', editingId: null };
   histSel = new Set();
+  historyBatchMode = false;
   wordsSel = new Set();
   wordsMode = null;
   const q = $('#wordSearch');
@@ -1845,8 +1853,13 @@ function renderHistory() {
   const total = state.history.length;
   if (countEl) countEl.textContent = total ? `${total} 条` : '';
 
+  const batchStart = $('#historyBatchStart');
+  if (batchStart) batchStart.hidden = !total || historyBatchMode;
   if (!total) {
     histView = { key: null, page: 0 };
+    historyBatchMode = false;
+    histSel.clear();
+    if (batchStart) batchStart.hidden = true;
     box.innerHTML = '<div class="empty">还没有抽取记录。按上面的<b>抽取</b>按钮，这里会记下每次的结果和时间。</div>';
     return;
   }
@@ -1917,14 +1930,14 @@ function renderHistory() {
       }
     }
     const idx = state.history.indexOf(h);
-    return `<div class="rec">` +
-      `<label class="rec-check"><input type="checkbox" data-hcheck="${idx}"${histSel.has(idx) ? ' checked' : ''} aria-label="选择这条记录"></label>` +
+    return `<div class="rec${historyBatchMode ? ' is-batch' : ''}">` +
+      (historyBatchMode ? `<label class="rec-check"><input type="checkbox" data-hcheck="${idx}"${histSel.has(idx) ? ' checked' : ''} aria-label="选择这条记录"></label>` : '') +
       `<time class="rec-time" title="${FW.fmtDateTime(h.at)}">${FW.clockLabel(new Date(h.at))}</time>` +
       `<div class="rec-body"><div class="rec-words">` +
       h.words.map((it) => `<span class="rec-item">${esc(it.text)}</span>`).join('') +
       `</div>` + (chips.length ? `<div class="rec-tags">${chips.join('')}</div>` : '') +
       `</div>` +
-      `<button class="icon-btn" data-hdel="${idx}" type="button" title="删除这条" aria-label="删除这条">×</button>` +
+      (historyBatchMode ? '' : `<button class="icon-btn" data-hdel="${idx}" type="button" title="删除这条" aria-label="删除这条">×</button>`) +
       `</div>`;
   }).join('');
 
@@ -1938,21 +1951,21 @@ function renderHistory() {
 
   const pageIndexes = slice.map((h) => state.history.indexOf(h));
   const allPageSelected = pageIndexes.length > 0 && pageIndexes.every((i) => histSel.has(i));
-  const toolbar = `<div class="bulk-toolbar history-bulk-toolbar" data-mode="delete">
+  const toolbar = historyBatchMode ? `<div class="bulk-toolbar history-bulk-toolbar" data-mode="delete">
       <div class="bulk-toolbar-info">
         <div class="bulk-toolbar-copy">
-          <strong>本页抽取记录</strong>
-          <span>勾选后可一次删除多条记录。</span>
+          <strong>批量删除记录</strong>
+          <span>勾选要删除的记录，确认后一次处理。</span>
         </div>
         <span class="bulk-toolbar-count">${`已选 ${histSel.size} 项`}</span>
       </div>
       <div class="bulk-toolbar-actions">
         <button class="bulk-select" data-hall="1" type="button">${allPageSelected ? '取消全选' : '全选本页'}</button>
         <span class="bulk-spacer"></span>
-        <button class="bulk-cancel" data-hcancel="1" type="button"${histSel.size ? '' : ' hidden'}>取消选择</button>
-        <button class="bulk-confirm bulk-danger" data-hdelsel="1" type="button"${histSel.size ? '' : ' disabled'}>删除所选${histSel.size ? ` · ${histSel.size} 项` : ''}</button>
+        <button class="bulk-cancel" data-hcancel="1" type="button">取消选择</button>
+        <button class="bulk-confirm bulk-danger" data-hdelsel="1" type="button"${histSel.size ? '' : ' disabled'}>确认删除${histSel.size ? ` · ${histSel.size} 项` : ''}</button>
       </div>
-    </div>`;
+    </div>` : '';
 
   box.innerHTML = `<div class="datebar">${datebar}</div>${toolbar}${rows}${pager}`;
 }
@@ -1984,6 +1997,7 @@ function bindHistoryEvents() {
     const hcancel = target.closest ? target.closest('[data-hcancel]') : null;
     if (hcancel) {
       histSel.clear();
+      historyBatchMode = false;
       renderHistory();
       return;
     }
@@ -1994,6 +2008,7 @@ function bindHistoryEvents() {
       askConfirm(`删除选中的 ${n} 条记录？`, () => {
         Array.from(histSel).sort((a, b) => b - a).forEach((i) => state.history.splice(i, 1));
         histSel.clear();
+        historyBatchMode = false;
         save(); renderHistory(); renderDraw();
         toast('已删除');
       });
@@ -2698,6 +2713,7 @@ $('#clearHistory').addEventListener('click', () => {
   askConfirm(`清空全部抽取记录？${state.settings.poolName}不受影响，但今天的被抽次数会一起清零。`, () => {
     state.history = [];
     histSel = new Set();
+    historyBatchMode = false;
     save(); renderAll();
     toast('记录已清空');
   });
@@ -3117,6 +3133,12 @@ document.addEventListener('contextmenu', (e) => {
   e.preventDefault();
 });
 bindHistoryEvents();
+const historyBatchStart = $('#historyBatchStart');
+if (historyBatchStart) historyBatchStart.addEventListener('click', () => {
+  historyBatchMode = true;
+  histSel.clear();
+  renderHistory();
+});
 if ($('#setBar')) setupSetDrag();
 
 /* 所有弹窗加一个右上角关闭按钮 */
@@ -3398,7 +3420,7 @@ function guideHtml(isApp) {
     </ul>
     <p><b>记录、配色与备份</b></p>
     <ul>
-      <li>记录按日期分组，可翻页、单条删除，也可全选本页或删除所选记录。</li>
+      <li>记录按日期分组，可翻页或单条删除；点「批量删除」后可全选本页、勾选多条并确认删除。</li>
       <li>「设置」→「配色」可选择黑白简约、浅绿、浅紫、浅蓝或浅粉。配色会保存在本机，也会随备份导出；文字始终保持黑色和灰色。</li>
       <li>导出可选择全部方案或当前方案，以及是否包含抽取记录；导入会覆盖备份中对应的内容。</li>
       <li>数据保存在当前浏览器或 App 内。换设备、清除数据或卸载 App 前请先导出备份。</li>
