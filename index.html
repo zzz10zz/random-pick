@@ -1588,6 +1588,8 @@ function applyThemeColor() {
   document.documentElement.style.setProperty('--accent-soft', soft);
   document.documentElement.style.setProperty('--accent-contrast', contrast);
   document.documentElement.style.setProperty('--accent-shadow', 'rgba(' + rgb.join(',') + ',.24)');
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.content = color;
   const input = $('#setAccentColor');
   const value = $('#themeColorValue');
   if (input && input.value.toLowerCase() !== color) input.value = color;
