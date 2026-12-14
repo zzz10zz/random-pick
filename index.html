@@ -2443,7 +2443,7 @@ function setupSetDrag() {
     const next = ids.map((id) => map.get(id)).filter(Boolean);
     if (next.length === state.sets.length) {
       const changed = next.some((s, i) => s.id !== state.sets[i].id);
-      if (changed) { state.sets = next; save(); renderSets(); toast('顺序已更新'); }
+      if (changed) { state.sets = next; save(); toast('顺序已更新'); }
     }
   };
   bar.addEventListener('pointerup', finish);
