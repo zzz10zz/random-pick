@@ -2212,7 +2212,7 @@ function renderSettings() {
   $('#setHour').value = s.resetHour;
   $('#setThreshold').value = s.threshold || FW.DEFAULT_SETTINGS.threshold;
   $('#setTitle').value = s.title || '';
-  $('.palette-option').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.palette === (state.app.palette || 'green'))));
+  $$('.palette-option').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.palette === (state.app.palette || 'green'))));
   $('#setPoolName').value = s.poolName || FW.DEFAULT_SETTINGS.poolName;
   $('#setUnit').value = s.unitName || FW.DEFAULT_SETTINGS.unitName;
   const measureEl = $('#setMeasure');
@@ -3111,7 +3111,7 @@ $$('.modal-card').forEach((card) => {
   });
   card.appendChild(btn);
 });
-$('.palette-option').forEach((button) => button.addEventListener('click', () => {
+$$('.palette-option').forEach((button) => button.addEventListener('click', () => {
   state.app.palette = button.dataset.palette;
   applyThemeColor();
   scheduleSave();
