@@ -760,6 +760,83 @@
     }
   }
 
+
+  /* Unified selection tools for word lists and draw history */
+  .batch-start-toolbar{
+    padding:8px; gap:8px !important; border:1px solid var(--line);
+    border-radius:16px; background:var(--surface); margin:0 0 12px !important;
+  }
+  .batch-start-toolbar .linkbtn{
+    min-height:40px; padding:8px 12px; border:1px solid var(--line);
+    border-radius:12px; background:var(--soft); color:var(--ink2);
+    text-decoration:none; font-size:13px;
+  }
+  .batch-start-toolbar .linkbtn.danger{
+    color:#a4574d; background:#fbf0ed; border-color:#edd8d3;
+  }
+  .bulk-toolbar{
+    display:flex; flex-direction:column; gap:11px;
+    width:100%; margin:0 0 12px; padding:13px;
+    border:1px solid var(--line); border-radius:18px;
+    background:var(--surface); box-shadow:0 5px 16px rgba(34,55,38,.05);
+  }
+  .bulk-toolbar-info{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    min-width:0;
+  }
+  .bulk-toolbar-copy{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .bulk-toolbar-copy strong{ color:var(--ink); font-size:13px; font-weight:700; }
+  .bulk-toolbar-copy span{ color:var(--ink3); font-size:11.5px; line-height:1.45; }
+  .bulk-toolbar-count{
+    flex:none; padding:5px 9px; border-radius:999px;
+    background:var(--accent-soft); color:var(--accent-strong);
+    font-size:11.5px; font-weight:650; font-variant-numeric:tabular-nums;
+  }
+  .bulk-toolbar-actions{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .bulk-spacer{ flex:1; min-width:4px; }
+  .bulk-select,.bulk-cancel,.bulk-confirm{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-height:40px; padding:8px 12px; border:1px solid var(--line);
+    border-radius:12px; font-size:12.5px; font-weight:600; white-space:nowrap;
+    text-decoration:none; transition:background .15s,border-color .15s,transform .08s;
+  }
+  .bulk-select{ background:var(--surface); color:var(--accent-strong); border-color:var(--line2); }
+  .bulk-cancel{ background:transparent; color:var(--ink2); }
+  .bulk-confirm{ margin-left:auto; background:var(--accent); border-color:var(--accent); color:var(--accent-contrast,#fff); }
+  .bulk-confirm:disabled{ opacity:.42; cursor:not-allowed; box-shadow:none; }
+  .bulk-confirm:not(:disabled){ box-shadow:0 4px 12px var(--accent-shadow,rgba(85,123,96,.2)); }
+  .bulk-danger{ background:#b75d50; border-color:#b75d50; color:#fff; }
+  .bulk-confirm.bulk-danger:not(:disabled){ box-shadow:0 4px 12px rgba(183,93,80,.2); }
+  #wordsModeBar[data-mode="delete"]{ background:#fffaf8; border-color:#ecd9d4; }
+  #wordsModeBar[data-mode="delete"] .bulk-toolbar-count,
+  .history-bulk-toolbar .bulk-toolbar-count{ background:#fbefeb; color:#a4574d; }
+  .datechip[aria-pressed="true"]{
+    background:var(--accent-soft); color:var(--accent-strong); border-color:var(--accent);
+    box-shadow:inset 0 0 0 1px rgba(73,117,79,.08);
+  }
+  .datechip[aria-pressed="true"] i{ color:var(--accent-strong); opacity:.8; }
+  input[type="checkbox"]{ accent-color:var(--accent); }
+  .set-chip.set-add{
+    gap:7px; min-height:40px; padding:6px 12px;
+    border:1px solid var(--accent); border-radius:14px;
+    background:var(--accent); color:var(--accent-contrast,#fff);
+    font-weight:700; box-shadow:0 4px 12px var(--accent-shadow,rgba(85,123,96,.2));
+  }
+  .set-add-icon{ font-size:21px; line-height:1; font-weight:500; }
+  .set-add-label{ font-size:12px; letter-spacing:.02em; }
+  .guide-body p{ margin:0 0 9px; }
+  .guide-body ul{ margin:0 0 14px; padding-left:19px; }
+  .guide-body li{ margin:0 0 5px; }
+  @media(max-width:520px){
+    .bulk-toolbar{ padding:11px; border-radius:16px; }
+    .bulk-toolbar-info{ align-items:flex-start; }
+    .bulk-toolbar-actions{ gap:6px; }
+    .bulk-select,.bulk-cancel,.bulk-confirm{ min-height:40px; padding:8px 10px; font-size:12px; }
+    .bulk-spacer{ min-width:0; }
+    .history-bulk-toolbar .bulk-toolbar-info{ align-items:center; }
+    .set-chip.set-add{ padding-left:10px; padding-right:10px; }
+  }
+
 </style>
 </head>
 <body>
@@ -832,17 +909,26 @@
       <button class="linkbtn" id="restoreAll" type="button" hidden>全部恢复可抽</button>
       <span id="sortHint">按拼音排序</span>
     </div>
-    <div class="row batch-bar" id="wordsBatch" style="gap:10px; flex-wrap:wrap; margin:-4px 0 10px; display:none;">
+    <div class="row batch-bar batch-start-toolbar" id="wordsBatch" style="gap:10px; flex-wrap:wrap; margin:-4px 0 10px; display:none;">
       <button class="linkbtn" id="wordsBatchDisable" type="button">批量禁用</button>
       <button class="linkbtn danger" id="wordsBatchDelete" type="button">批量删除</button>
       <span class="grow"></span>
       <span class="stat" id="wordsSelCount"></span>
     </div>
-    <div class="row batch-bar" id="wordsModeBar" style="gap:10px; flex-wrap:wrap; margin:-4px 0 10px; display:none;">
-      <button class="linkbtn" id="wordsSelectAll" type="button">全选本页</button>
-      <button class="linkbtn" id="wordsModeCancel" type="button">取消</button>
-      <span class="grow"></span>
-      <button class="btn-sm" id="wordsModeConfirm" type="button">确认禁用</button>
+    <div class="bulk-toolbar" id="wordsModeBar" style="display:none;">
+      <div class="bulk-toolbar-info">
+        <div class="bulk-toolbar-copy">
+          <strong id="wordsModeTitle">批量禁用</strong>
+          <span id="wordsModeDescription">选择要禁用的内容；禁用后仍可随时恢复。</span>
+        </div>
+        <span class="bulk-toolbar-count" id="wordsSelCount">已选 0 项</span>
+      </div>
+      <div class="bulk-toolbar-actions">
+        <button class="bulk-select" id="wordsSelectAll" type="button">全选本页</button>
+        <span class="bulk-spacer"></span>
+        <button class="bulk-cancel" id="wordsModeCancel" type="button">取消选择</button>
+        <button class="bulk-confirm" id="wordsModeConfirm" type="button" disabled>确认禁用</button>
+      </div>
     </div>
 
     <div class="wordlist" id="wordList"></div>
@@ -1804,11 +1890,22 @@ function renderHistory() {
       `</div>`
     : '';
 
-  const toolbar = `<div class="row" style="margin:8px 0 2px; gap:8px; flex-wrap:wrap">
-      <button class="linkbtn" data-hall="1" type="button">全选本页</button>
-      <button class="linkbtn danger" data-hdelsel="1" type="button">删除所选</button>
-      <span class="grow"></span>
-      <span class="stat">${histSel.size ? '已选 ' + histSel.size : ''}</span>
+  const pageIndexes = slice.map((h) => state.history.indexOf(h));
+  const allPageSelected = pageIndexes.length > 0 && pageIndexes.every((i) => histSel.has(i));
+  const toolbar = `<div class="bulk-toolbar history-bulk-toolbar" data-mode="delete">
+      <div class="bulk-toolbar-info">
+        <div class="bulk-toolbar-copy">
+          <strong>本页抽取记录</strong>
+          <span>勾选后可一次删除多条记录。</span>
+        </div>
+        <span class="bulk-toolbar-count">${`已选 ${histSel.size} 项`}</span>
+      </div>
+      <div class="bulk-toolbar-actions">
+        <button class="bulk-select" data-hall="1" type="button">${allPageSelected ? '取消全选' : '全选本页'}</button>
+        <span class="bulk-spacer"></span>
+        <button class="bulk-cancel" data-hcancel="1" type="button"${histSel.size ? '' : ' hidden'}>取消选择</button>
+        <button class="bulk-confirm bulk-danger" data-hdelsel="1" type="button"${histSel.size ? '' : ' disabled'}>删除所选${histSel.size ? ` · ${histSel.size} 项` : ''}</button>
+      </div>
     </div>`;
 
   box.innerHTML = `<div class="datebar">${datebar}</div>${toolbar}${rows}${pager}`;
@@ -1835,6 +1932,12 @@ function bindHistoryEvents() {
         const i = Number(b.dataset.hcheck);
         if (all) histSel.delete(i); else histSel.add(i);
       });
+      renderHistory();
+      return;
+    }
+    const hcancel = target.closest ? target.closest('[data-hcancel]') : null;
+    if (hcancel) {
+      histSel.clear();
       renderHistory();
       return;
     }
@@ -1929,7 +2032,17 @@ function measureName() {
 
 function updateWordsBatchUI() {
   const modeConfirm = $('#wordsModeConfirm');
-  if (modeConfirm) modeConfirm.textContent = (wordsMode === 'disable' ? '确认禁用' : '确认删除') + (wordsSel.size ? ` (${wordsSel.size})` : '');
+  const modeTitle = $('#wordsModeTitle');
+  const modeDescription = $('#wordsModeDescription');
+  const deleting = wordsMode === 'delete';
+  if (modeTitle) modeTitle.textContent = deleting ? '批量删除' : '批量禁用';
+  if (modeDescription) modeDescription.textContent = deleting
+    ? '删除后无法恢复，请确认选择无误。'
+    : '禁用后会保留在词库中，也可以随时重新启用。';
+  if (modeConfirm) {
+    modeConfirm.textContent = (deleting ? '确认删除' : '确认禁用') + (wordsSel.size ? ` · ${wordsSel.size} 项` : '');
+    modeConfirm.disabled = !wordsSel.size;
+  }
   const selectAllBtn = $('#wordsSelectAll');
   if (selectAllBtn) {
     const boxes = Array.from(document.querySelectorAll('#wordList [data-wordcheck]'));
@@ -1937,7 +2050,7 @@ function updateWordsBatchUI() {
     selectAllBtn.textContent = boxes.length && checked === boxes.length ? '取消全选' : '全选本页';
   }
   const selCountEl = $('#wordsSelCount');
-  if (selCountEl) selCountEl.textContent = wordsSel.size ? `已选 ${wordsSel.size}` : '';
+  if (selCountEl) selCountEl.textContent = `已选 ${wordsSel.size} 项`;
 }
 
 function renderWords() {
@@ -1972,9 +2085,10 @@ function renderWords() {
   const batchEl = $('#wordsBatch');
   if (batchEl) batchEl.style.display = list.length && !wordsMode ? 'flex' : 'none';
   const modeEl = $('#wordsModeBar');
-  if (modeEl) modeEl.style.display = list.length && wordsMode ? 'flex' : 'none';
-  const selCountEl = $('#wordsSelCount');
-  if (selCountEl) selCountEl.textContent = wordsSel.size ? `已选 ${wordsSel.size}` : '';
+  if (modeEl) {
+    modeEl.style.display = list.length && wordsMode ? 'flex' : 'none';
+    modeEl.dataset.mode = wordsMode || '';
+  }
 
   if (!list.length) {
     box.innerHTML = `<div class="empty" style="margin-top:4px">没有找到包含「${esc(query)}」的${esc(unit)}</div>`;
@@ -2172,7 +2286,7 @@ function renderSets() {
     return `<button type="button" class="set-chip" data-setid="${esc(s.id)}" aria-pressed="${active}">${esc(s.name)}<i>${s.words.length}</i></button>`;
   }).join('');
   bar.innerHTML = `<div class="setbar-scroll" id="setBarScroll">${chips}</div>` +
-    '<button type="button" class="set-chip set-add" data-setadd="1" title="新建方案">＋</button>';
+    '<button type="button" class="set-chip set-add" data-setadd="1" title="新建方案" aria-label="新建方案"><span class="set-add-icon" aria-hidden="true">＋</span><span class="set-add-label">新建</span></button>';
 }
 
 function renderAll() {
@@ -3222,63 +3336,45 @@ const GUIDE_KEY = 'word-picker.guide.v1';
 function guideHtml(isApp) {
   const web = 'https://zzz10zz.github.io/random-pick/';
   const base = `
-    <p><b>它是做什么的</b><br>帮你从自己准备的内容里随机挑，可以是词、小说、设定、选项……一次挑一个或多个都行，由你自己定。</p>
-    <p><b>快速上手</b></p>
+    <p><b>快速开始</b><br>在「词库」添加要抽取的内容，回到「抽取」页点按钮即可。每次结果会自动记入下方记录。</p>
     <ul>
-      <li>在「词库」页输入名称添加，可加一行灰色详情（选填）</li>
-      <li>回「抽取」页点抽取，结果会记在下方</li>
-      <li>想抽几个，在设置里改「每次抽取数量」</li>
+      <li>添加内容时可填写一行详情；详情不会影响抽取。</li>
+      <li>方案条末尾的「＋ 新建」可创建独立方案，每套方案有自己的词库、记录和规则。</li>
+      <li>在「设置」中可以更改每次抽取数量和标题。</li>
     </ul>
-    <p><b>词库管理</b></p>
+    <p><b>词库与批量操作</b></p>
     <ul>
-      <li>分页显示，按拼音排序，支持输入任意几个字模糊搜索</li>
-      <li>每条可以编辑、删除；点「批量禁用 / 批量删除」后勾选，再点右侧确认</li>
-      <li>禁用的内容不参与任何抽取规则</li>
-    </ul>
-    <p><b>多个方案</b></p>
-    <ul>
-      <li>顶部「＋」新建方案，每个方案有独立的词库、记录和设置</li>
-      <li>顶部方案条可横向滑动，长按可直接拖动排序</li>
-      <li>顶部方案条长按拖动即可调整顺序</li>
+      <li>词库支持拼音排序、模糊搜索、单项编辑、禁用和删除。</li>
+      <li>批量禁用或删除后，勾选要处理的内容，再用选择栏中的按钮确认；「全选本页」只选择当前页。</li>
+      <li>禁用内容会留在词库，可随时恢复；删除内容无法恢复。</li>
     </ul>
     <p><b>抽取规则</b></p>
     <ul>
-      <li><b>固定平均概率</b>：所有内容始终等概率</li>
-      <li><b>抽过不再抽</b>：抽过的从池子里拿走，可单独恢复或全部恢复</li>
-      <li><b>抽多降概率</b>：同一个被抽到一定次数后权重下降</li>
-      <li><b>自动刷新</b>：到设定时间恢复概率和已抽状态；关掉只能手动刷新</li>
+      <li>「固定平均概率」让所有可抽内容始终等概率。</li>
+      <li>「抽过不再抽」会暂时移出已抽内容；刷新后可抽内容恢复。</li>
+      <li>「抽到多次后降概率」会降低近期重复抽中的内容权重。</li>
+      <li>自动刷新按设置的周期和时间恢复概率与已抽状态；关闭后需要手动恢复。</li>
     </ul>
-    <p><b>记录</b></p>
+    <p><b>记录、外观与备份</b></p>
     <ul>
-      <li>按天分组，可翻页查看，标出当天第几次抽到同一个</li>
-      <li>每条可单独删除，也可勾选后删除所选</li>
-    </ul>
-    <p><b>备份</b></p>
-    <ul>
-      <li>导出可选：全部方案或当前方案、词库和设置、抽取记录</li>
-      <li>导入只覆盖对应的内容</li>
-      <li>换设备、清缓存前建议先导出</li>
-    </ul>
-    <p><b>个性化</b></p>
-    <ul>
-      <li>标题、词库名、单位叫法都能改；量词可设 个 / 本 / 件 / 条，留空则不显示</li>
-      <li>标题末尾问号可开关</li>
+      <li>记录按日期分组，可翻页、单条删除，也可全选本页或删除所选记录。</li>
+      <li>「设置」→「外观」里的颜色盘可即时调整界面主色；选择会保存在本机，也会随备份导出。</li>
+      <li>导出可选择全部方案或当前方案，以及是否包含抽取记录；导入会覆盖备份中对应的内容。</li>
+      <li>数据保存在当前浏览器或 App 内。换设备、清除数据或卸载 App 前请先导出备份。</li>
     </ul>`;
   const platform = isApp ? `
     <p><b>App 版</b></p>
     <ul>
+      <li>可在应用内检查并安装更新。</li>
+      <li>手机返回键可设置为先确认退出。</li>
       <li>网页版地址：<a href="${web}" target="_blank" rel="noopener">${web}</a></li>
-      <li>发现新版本会在应用内弹窗提示，下载后直接安装，数据不受影响</li>
-      <li>按返回键会先询问是否退出（可在设置里关闭确认）</li>
-      <li>数据存在应用内，卸载会删除</li>
     </ul>` : `
     <p><b>网页版</b></p>
     <ul>
-      <li>刷新页面就是最新版本，不需要检查更新</li>
-      <li>数据存在当前浏览器，换浏览器或清缓存会看不到</li>
-      <li>也可以在手机上装 App 版，下载：<a href="https://github.com/zzz10zz/random-pick/releases/latest" target="_blank" rel="noopener">github.com/zzz10zz/random-pick/releases/latest</a></li>
+      <li>刷新页面即可使用最新版本。</li>
+      <li>需要 App 版时，可从 <a href="https://github.com/zzz10zz/random-pick/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 下载。</li>
     </ul>`;
-  return base + platform + '<p class="guide-tip">数据只存在本机，换设备或清缓存前记得导出备份。</p>';
+  return base + platform;
 }
 
 function showGuide() {
