@@ -1,11 +1,11 @@
 {
-  "version": "2.1.17",
-  "versionCode": 29,
-  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.17/suijichouqu-v2.1.17.apk",
+  "version": "2.1.18",
+  "versionCode": 30,
+  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.18/suijichouqu-v2.1.18.apk",
   "apkUrls": [
-    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.17/suijichouqu-v2.1.17.apk",
-    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.17/suijichouqu-v2.1.17.apk",
-    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.17/suijichouqu-v2.1.17.apk"
+    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.18/suijichouqu-v2.1.18.apk",
+    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.18/suijichouqu-v2.1.18.apk",
+    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.18/suijichouqu-v2.1.18.apk"
   ],
-  "notes": "网页版优化：只有拖动方案时震动；App 版保持 2.1.17。"
+  "notes": "App 最新版 2.1.18：仅在长按方案条进入拖动时震动；网页版无震动。"
 }
