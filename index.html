@@ -8,7 +8,7 @@
 <!-- © 2026 @janet · 保留所有权利。未经许可请勿复制、修改或再分发本文件。 -->
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#f1f7ef">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -402,8 +402,9 @@
   .guide-card{ max-height:82vh; display:flex; flex-direction:column; }
   .guide-body{ overflow:auto; font-size:14px; line-height:1.8; color:var(--ink2); margin:0 0 16px; }
   .guide-body p{ margin:0 0 10px; }
-  .guide-body ul{ margin:0 0 10px; padding-left:20px; }
+  .guide-body ul,.guide-body ol{ margin:0 0 10px; padding-left:20px; }
   .guide-body li{ margin:0 0 6px; }
+  .guide-body ol{ list-style-position:outside; }
   .guide-tip{ color:var(--ink3); font-size:12.5px; }
   .guide-body a{ color:var(--ink); text-decoration:underline; text-underline-offset:2px; }
   .setmg-check{ display:flex; align-items:center; flex:none; }\n  .setmg-check input{ width:16px; height:16px; accent-color:var(--ink); }\n  .setmg-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
@@ -454,7 +455,7 @@
 
   /* ── 轻提示 ── */
   .toast{
-    position:fixed; left:50%; bottom:28px; transform:translate(-50%, 14px);
+    position:fixed; left:50%; bottom:calc(72px + env(safe-area-inset-bottom)); transform:translate(-50%, 14px);
     background:var(--ink); color:var(--bg); font-size:13px; padding:9px 16px; border-radius:999px;
     opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:50; max-width:88vw;
     box-shadow:0 8px 24px rgba(0,0,0,.18);
@@ -474,17 +475,428 @@
   @media (prefers-reduced-motion:reduce){
     *{ animation-duration:.001s !important; transition-duration:.001s !important; }
   }
+
+  /* ── Mobile-first visual refresh draft ── */
+  :root{
+    --bg:#f1f7ef; --surface:#fbfff9; --soft:#edf4eb; --soft2:#e1ede0;
+    --line:#d5e3d2; --line2:#bfd3bb;
+    --ink:#253329; --ink2:#687a6a; --ink3:#8c9a8d;
+    --accent:#86b989; --accent-strong:#506f53; --accent-soft:#e8f2e6;
+    --warm:#d69b51; --radius:20px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#111713; --surface:#19221b; --soft:#202a22; --soft2:#2a372c;
+      --line:#303d32; --line2:#435246;
+      --ink:#edf3eb; --ink2:#aab9aa; --ink3:#829083;
+      --accent:#8db596; --accent-strong:#a4c7a9; --accent-soft:#26372a;
+      --warm:#e6b76e;
+    }
+  }
+  html{ background:var(--bg); color-scheme:light; scroll-behavior:smooth; }
+  body{
+    background:
+      radial-gradient(ellipse at 50% -12%, var(--accent-soft), transparent 48%),
+      var(--bg);
+    color:var(--ink);
+  }
+  .app{
+    width:min(100%, 620px);
+    padding:calc(18px + env(safe-area-inset-top)) 22px calc(44px + env(safe-area-inset-bottom));
+  }
+  .top{
+    gap:12px; margin-bottom:16px; padding-bottom:14px;
+    border-bottom:1px solid var(--line);
+  }
+  .top-left{ gap:8px; min-width:0; }
+  .brand{ gap:9px; color:var(--ink); font-size:14px; letter-spacing:.035em; }
+  .brand-dot{
+    width:9px; height:9px; background:var(--accent); flex:none;
+    box-shadow:0 0 0 4px var(--accent-shadow);
+  }
+  .guide-link{
+    border:1px solid var(--line); border-radius:999px; background:var(--surface);
+    color:var(--ink2); padding:6px 10px; font-size:12px; text-decoration:none;
+  }
+  .nav{ background:var(--soft); padding:4px; gap:3px; }
+  .nav button{
+    min-height:40px; padding:7px 13px; color:var(--ink2); font-size:13px;
+  }
+  .nav button[aria-selected="true"]{
+    background:var(--surface); color:var(--accent-strong);
+    box-shadow:0 2px 8px rgba(28,47,32,.09);
+  }
+  .setbar{
+    gap:8px; margin:0 -2px 20px; padding:0 2px 5px;
+  }
+  .setbar-scroll{ gap:8px; }
+  .set-chip{
+    min-height:40px; padding:8px 14px; border-radius:14px;
+    background:var(--surface);
+    box-shadow:0 1px 2px rgba(24,43,28,.04);
+  }
+  .set-chip[aria-pressed="true"]{
+    background:var(--accent); border-color:var(--accent); color:#fff;
+    box-shadow:0 5px 14px var(--accent-shadow);
+  }
+  .set-chip[aria-pressed="true"] i{ color:var(--accent-strong); opacity:1; }
+  .set-add{ background:transparent; box-shadow:none; }
+  .view:not([hidden]){ animation:viewEnter .32s cubic-bezier(.2,.75,.25,1) both; }
+  @keyframes viewEnter{
+    from{ opacity:0; transform:translateY(8px); }
+    to{ opacity:1; transform:none; }
+  }
+  .hero{ margin:4px 0 16px; }
+  .hero::before{
+    content:"随机时刻";
+    display:block; margin:0 0 8px;
+    color:var(--accent); font-size:11px; font-weight:750; letter-spacing:.2em;
+  }
+  .question{
+    padding:0 0 12px; font-size:clamp(27px, 7vw, 34px);
+    line-height:1.35; letter-spacing:.025em;
+    background-image:linear-gradient(100deg,var(--ink) 15%,var(--accent) 100%);
+  }
+  .question::after{ width:48px; height:3px; background:var(--warm); opacity:1; }
+  .question .qmark{ color:var(--accent); -webkit-text-fill-color:var(--accent); }
+  .result{
+    position:relative; display:grid; align-items:center;
+    min-height:152px; margin:0 0 14px; padding:20px;
+    border:1px solid var(--line); border-radius:24px; overflow:hidden;
+    background:
+      url('./cat-watermark.svg') center / 100% 100% no-repeat,
+      radial-gradient(circle at 92% 10%, var(--accent-soft), transparent 34%),
+      linear-gradient(145deg,var(--surface),var(--accent-soft));
+    box-shadow:0 12px 28px rgba(36,57,39,.055);
+  }
+  .result-idle{
+    justify-content:center; gap:10px; font-size:14px; letter-spacing:.04em;
+    color:var(--ink3);
+  }
+  .result-idle::before{
+    content:"✦"; width:32px; height:32px; display:grid; place-items:center;
+    border:1px solid var(--line); border-radius:50%; color:var(--warm);
+    background:var(--surface); font-size:16px;
+  }
+  .result[data-state="loading"]{ text-align:center; color:var(--accent); }
+  .picks{ position:relative; z-index:1; }
+  .pick,.pick:first-child{
+    border:0; padding:8px 0; text-align:center;
+  }
+  .pick-word{
+    color:var(--ink); font-family:var(--font);
+    font-size:clamp(25px,7vw,34px); font-weight:650; letter-spacing:.04em;
+  }
+  .stage{ padding:0; border:0; background:transparent; }
+  .draw-btn{
+    min-height:64px; border-radius:18px; gap:11px;
+    background:var(--accent); color:#fff; font-size:17px; font-weight:700;
+    letter-spacing:.18em; box-shadow:0 8px 18px var(--accent-shadow);
+  }
+  .draw-btn:hover{ filter:brightness(.96); }
+  .draw-btn:active{ transform:translateY(1px) scale(.99); }
+  .draw-btn[disabled]{ background:var(--soft2); color:var(--ink3); box-shadow:none; }
+  .meta{
+    gap:8px; margin-top:13px; font-size:12px;
+  }
+  .meta > div{
+    padding:7px 10px; border:1px solid var(--line); border-radius:12px;
+    background:var(--surface);
+  }
+  .meta .dot{ padding:0 3px; }
+  .block{ margin-top:30px; }
+  .block-head{ align-items:center; margin-bottom:10px; }
+  .block-head h3{
+    color:var(--ink); font-size:14px; letter-spacing:.03em; text-transform:none;
+  }
+  .hist-count{ color:var(--ink3); font-size:12px; }
+  #history .empty{
+    padding:20px 16px; border:1px solid var(--line); border-radius:16px;
+    background:var(--surface);
+  }
+  #history .rec{
+    grid-template-columns:18px 34px minmax(0,1fr) 26px; gap:8px;
+    margin:0 0 8px; padding:12px; border:1px solid var(--line);
+    border-radius:15px; background:var(--surface);
+  }
+  .datechip{ min-height:36px; background:var(--surface); }
+  .toolbar{ gap:8px; margin-bottom:14px; }
+  .input,.searchbar{ border-radius:14px; background:var(--surface); }
+  .input{ min-height:46px; padding:11px 13px; }
+  .input-detail{ min-height:42px; }
+  .toolbar .btn{ min-width:72px; border-radius:14px; }
+  .btn,.btn-sm,.pager-btn,.icon-btn{ min-height:40px; }
+  .btn{ background:var(--accent); border-color:var(--accent); }
+  .btn:hover{ filter:brightness(.96); }
+  .ghost{ background:var(--surface); color:var(--ink2); border-color:var(--line2); }
+  .searchbar{ min-height:46px; }
+  .search-input{ padding:12px 0; }
+  .wordlist{ border-top:0; }
+  .wordrow{
+    margin:0 0 8px; padding:12px;
+    border:1px solid var(--line); border-radius:14px; background:var(--surface);
+  }
+  .word-actions{ opacity:1; }
+  .icon-btn{ width:38px; height:38px; }
+  .card{
+    border-color:var(--line); border-radius:18px; background:var(--surface);
+    box-shadow:0 8px 22px rgba(36,57,39,.035);
+  }
+  .setrow{ gap:12px; padding:15px; }
+  .set-label{ color:var(--ink); font-weight:600; }
+  .set-desc{ color:var(--ink3); }
+  .text-input,.num{
+    border-radius:12px; background:var(--soft); min-height:42px;
+  }
+  .switch{ width:48px; height:28px; }
+  .switch-track::after{ width:20px; height:20px; }
+  .switch input:checked + .switch-track::after{ transform:translateX(20px); }
+  .seg{ border-radius:11px; }
+  .seg button{ min-height:36px; padding:6px 12px; }
+  .foot{ margin-top:38px; }
+
+  @media(max-width:640px){
+    .app{
+      padding:calc(14px + env(safe-area-inset-top)) 18px calc(104px + env(safe-area-inset-bottom));
+    }
+    .top{ align-items:center; margin-bottom:14px; padding-bottom:12px; }
+    .brand span{ display:inline; font-size:13px; letter-spacing:0; }
+    .guide-link{ font-size:11px; padding:6px 9px; }
+    .nav{
+      position:fixed; z-index:60; left:50%; bottom:calc(10px + env(safe-area-inset-bottom));
+      transform:translateX(-50%); width:min(520px,calc(100vw - 24px));
+      display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
+      padding:5px; border:1px solid var(--line); border-radius:20px;
+      background:var(--surface);
+      box-shadow:0 10px 32px rgba(22,37,25,.16);
+      backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    }
+    .nav button{ min-width:0; min-height:44px; padding:8px 6px; border-radius:15px; font-size:13px; }
+    .setbar{ margin-bottom:18px; }
+    .hero{ margin-top:2px; }
+    .result{ min-height:144px; padding:17px; }
+    .draw-btn{ min-height:62px; }
+    .meta{ align-items:stretch; }
+    .meta > div{ flex:1 1 145px; }
+    .block{ margin-top:26px; }
+    .setrow{ flex-wrap:wrap; align-items:center; padding:14px 13px; }
+    .setrow > div:first-child{ flex:1 1 58%; min-width:0; }
+    .setrow > .text-input{ flex:1 1 100%; width:100%; }
+    .setrow > .with-unit{ margin-left:auto; }
+    .toolbar .btn{ padding-left:14px; padding-right:14px; }
+    .modal{ align-items:flex-end; padding:12px 12px calc(12px + env(safe-area-inset-bottom)); }
+    .modal-card{
+      max-width:none; border-radius:22px 22px 18px 18px;
+      padding:24px 20px 18px;
+      animation:sheetIn .22s cubic-bezier(.2,.75,.25,1) both;
+    }
+    @keyframes sheetIn{
+      from{ opacity:0; transform:translateY(18px); }
+      to{ opacity:1; transform:none; }
+    }
+    .modal-actions .btn-sm{ flex:1; }
+    .foot{ margin-top:32px; padding-bottom:6px; }
+  }
+  @media(max-width:360px){
+    .app{ padding-left:14px; padding-right:14px; }
+    .brand{ font-size:12px; }
+    .guide-link{ padding:5px 7px; }
+    .set-chip{ padding-left:11px; padding-right:11px; }
+    .question{ font-size:27px; }
+    .meta > div{ padding:6px 8px; font-size:11px; }
+  }
+  @media(prefers-reduced-motion:reduce){
+    .view:not([hidden]),.modal-card{ animation:none !important; }
+    *,*::before,*::after{ transition-duration:.001ms !important; scroll-behavior:auto !important; }
+  }
+
+
+  /* Theme picker, compact top bar and consistent confirmation sheet */
+  .top{ justify-content:flex-start; }
+  .top-left{ margin-left:auto; }
+  .brand{ display:none; }
+  .color-control{
+    display:inline-flex; align-items:center; gap:10px; flex:none;
+    min-height:46px; padding:5px 10px 5px 6px;
+    border:1px solid var(--line); border-radius:14px;
+    background:var(--soft); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  }
+  .switch input:checked + .switch-track{ background:var(--accent); border-color:var(--accent); }
+  .draw-btn,.set-chip[aria-pressed="true"]{ color:var(--accent-contrast,#fff); }
+  .draw-btn{ box-shadow:0 8px 18px var(--accent-shadow,rgba(85,123,96,.24)); }
+  #modal .modal-card{
+    border:1px solid var(--line); border-radius:22px; background:var(--surface);
+    box-shadow:0 18px 54px rgba(28,42,31,.2);
+  }
+  #modal .modal-msg{ color:var(--ink); font-size:15px; line-height:1.75; }
+  #modal .modal-actions{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  #modal .modal-actions button{ min-height:46px; border-radius:14px; }
+  #modal #modalCancel{ background:var(--soft); border-color:var(--soft); color:var(--ink2); }
+  #modal #modalOk{ background:var(--accent); border-color:var(--accent); color:var(--accent-contrast,#fff); }
+  #modal[data-destructive="true"] #modalOk{ background:var(--accent); border-color:var(--accent); color:var(--accent-contrast,#27312a); }
+  @media(max-width:640px){
+    .top{ justify-content:flex-end; border-bottom:0; padding:2px 0 0; margin-bottom:10px; }
+    .top-left{ margin-left:0; }
+    .guide-link{ min-height:38px; }
+    #modal .modal-card{ padding-top:14px; }
+    #modal .modal-card::before{
+      content:""; display:block; width:34px; height:4px; margin:0 auto 17px;
+      border-radius:99px; background:var(--line2);
+    }
+  }
+
+
+  /* Unified selection tools for word lists and draw history */
+  .batch-start-toolbar{
+    padding:8px; gap:8px !important; border:1px solid var(--line);
+    border-radius:16px; background:var(--surface); margin:0 0 12px !important;
+  }
+  .batch-start-toolbar .linkbtn{
+    min-height:40px; padding:8px 12px; border:1px solid var(--line);
+    border-radius:12px; background:var(--soft); color:var(--ink2);
+    text-decoration:none; font-size:13px;
+  }
+  .batch-start-toolbar .linkbtn.danger{
+    color:var(--ink2); background:var(--surface); border-color:var(--line);
+  }
+  /* Keep history dates and appearance controls in the same palette. */
+  .datechip[aria-pressed="true"]{ background:var(--accent-soft); color:var(--ink); border-color:var(--line2); }
+  .datechip[aria-pressed="true"] i{ color:var(--ink2); opacity:1; }
+  .palette-options{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .palette-option{ display:flex; align-items:center; gap:10px; min-height:54px; padding:9px 11px; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink2); text-align:left; font-size:13px; font-weight:600; transition:border-color .15s,background .15s,transform .08s; }
+  .palette-option[aria-pressed="true"]{ border-color:var(--accent-strong); background:var(--accent-soft); color:var(--ink); }
+  .palette-option:active{ transform:scale(.98); }
+  .palette-dots{ display:flex; gap:3px; flex:none; }
+  .palette-dots i{ width:13px; height:22px; border-radius:5px; background:var(--dot-a); border:1px solid rgba(0,0,0,.05); }
+  .palette-dots i:nth-child(2){ background:var(--dot-b); }
+  .palette-dots i:nth-child(3){ background:var(--dot-c); }
+  .palette-card{ padding:12px; }
+  .palette-note{ margin:10px 2px 0; padding-top:10px; border-top:1px solid var(--line); color:var(--ink3); font-size:12px; line-height:1.5; }
+  .bulk-toolbar{
+    display:flex; flex-direction:column; gap:11px;
+    width:100%; margin:0 0 12px; padding:13px;
+    border:1px solid var(--line); border-radius:18px;
+    background:var(--surface); box-shadow:0 5px 16px rgba(34,55,38,.05);
+  }
+  .bulk-toolbar-info{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    min-width:0;
+  }
+  .bulk-toolbar-copy{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .bulk-toolbar-copy strong{ color:var(--ink); font-size:13px; font-weight:700; }
+  .bulk-toolbar-copy span{ color:var(--ink3); font-size:11.5px; line-height:1.45; }
+  .bulk-toolbar-count{
+    flex:none; padding:5px 9px; border-radius:999px;
+    background:var(--accent-soft); color:var(--accent-strong);
+    font-size:11.5px; font-weight:650; font-variant-numeric:tabular-nums;
+  }
+  .bulk-toolbar-actions{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .bulk-spacer{ flex:1; min-width:4px; }
+  .bulk-select,.bulk-cancel,.bulk-confirm{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-height:40px; padding:8px 12px; border:1px solid var(--line);
+    border-radius:12px; font-size:12.5px; font-weight:600; white-space:nowrap;
+    text-decoration:none; transition:background .15s,border-color .15s,transform .08s;
+  }
+  .bulk-select{ background:var(--surface); color:var(--accent-strong); border-color:var(--line2); }
+  .bulk-cancel{ background:transparent; color:var(--ink2); }
+  .bulk-confirm{ margin-left:auto; background:var(--accent); border-color:var(--accent); color:var(--accent-contrast,#fff); }
+  .bulk-confirm:disabled{ opacity:.42; cursor:not-allowed; box-shadow:none; }
+  .bulk-confirm:not(:disabled){ box-shadow:0 4px 12px var(--accent-shadow,rgba(85,123,96,.2)); }
+  .bulk-danger{ background:var(--accent); border-color:var(--accent); color:var(--accent-contrast,#27312a); }
+  .bulk-confirm.bulk-danger:not(:disabled){ box-shadow:0 4px 12px var(--accent-shadow); }
+  #wordsModeBar[data-mode="delete"]{ background:var(--surface); border-color:var(--line); }
+  #wordsModeBar[data-mode="delete"] .bulk-toolbar-count,
+  .history-bulk-toolbar .bulk-toolbar-count{ background:var(--accent-soft); color:var(--accent-strong); }
+  .datechip[aria-pressed="true"]{
+    background:var(--accent-soft); color:var(--accent-strong); border-color:var(--accent);
+    box-shadow:inset 0 0 0 1px var(--line2);
+  }
+  .datechip[aria-pressed="true"] i{ color:var(--accent-strong); opacity:.8; }
+  input[type="checkbox"]{ accent-color:var(--accent); }
+  .set-chip.set-add{
+    gap:7px; min-height:40px; padding:6px 12px;
+    border:1px solid var(--accent); border-radius:14px;
+    background:var(--accent); color:var(--accent-contrast,#fff);
+    font-weight:700; box-shadow:0 4px 12px var(--accent-shadow,rgba(85,123,96,.2));
+  }
+  .set-add-icon{ font-size:21px; line-height:1; font-weight:500; }
+  .set-add-label{ font-size:12px; letter-spacing:.02em; }
+  .guide-body p{ margin:0 0 9px; }
+  .guide-body ul{ margin:0 0 14px; padding-left:19px; }
+  .guide-body li{ margin:0 0 5px; }
+  @media(max-width:520px){
+    /* Keep history dates and appearance controls in the same palette. */
+  .datechip[aria-pressed="true"]{ background:var(--accent-soft); color:var(--ink); border-color:var(--line2); }
+  .datechip[aria-pressed="true"] i{ color:var(--ink2); opacity:1; }
+  .palette-options{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .palette-option{ display:flex; align-items:center; gap:10px; min-height:54px; padding:9px 11px; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink2); text-align:left; font-size:13px; font-weight:600; transition:border-color .15s,background .15s,transform .08s; }
+  .palette-option[aria-pressed="true"]{ border-color:var(--accent-strong); background:var(--accent-soft); color:var(--ink); }
+  .palette-option:active{ transform:scale(.98); }
+  .palette-dots{ display:flex; gap:3px; flex:none; }
+  .palette-dots i{ width:13px; height:22px; border-radius:5px; background:var(--dot-a); border:1px solid rgba(0,0,0,.05); }
+  .palette-dots i:nth-child(2){ background:var(--dot-b); }
+  .palette-dots i:nth-child(3){ background:var(--dot-c); }
+  .palette-card{ padding:12px; }
+  .palette-note{ margin:10px 2px 0; padding-top:10px; border-top:1px solid var(--line); color:var(--ink3); font-size:12px; line-height:1.5; }
+  .bulk-toolbar{ padding:11px; border-radius:16px; }
+    .bulk-toolbar-info{ align-items:flex-start; }
+    .bulk-toolbar-actions{ gap:6px; }
+    .bulk-select,.bulk-cancel,.bulk-confirm{ min-height:40px; padding:8px 10px; font-size:12px; }
+    .bulk-spacer{ min-width:0; }
+    .history-bulk-toolbar .bulk-toolbar-info{ align-items:center; }
+    .set-chip.set-add{ padding-left:10px; padding-right:10px; }
+  }
+
+
+  .bulk-cancel[hidden]{ display:none !important; }
+  #wordsModeConfirm.bulk-confirm{
+    min-height:40px; padding:8px 12px; border:1px solid var(--accent);
+    border-radius:12px; background:var(--accent); color:var(--accent-contrast,#fff);
+    font-size:12.5px; font-weight:600;
+  }
+  #wordsModeConfirm.bulk-confirm:disabled{ opacity:.42; cursor:not-allowed; }
+  #wordsModeBar[data-mode="delete"] #wordsModeConfirm.bulk-confirm{
+    background:var(--accent); border-color:var(--accent); color:var(--accent-contrast,#27312a);
+  }
+
+
+  /* 抽取记录：让复选框、时间和多条结果在窄屏上对齐。 */
+  #history .rec{
+    grid-template-columns:44px minmax(0,1fr) 28px;
+    gap:8px; align-items:start; padding:12px 10px;
+  }
+  #history .rec.is-batch{ grid-template-columns:22px 44px minmax(0,1fr); }
+  #history .rec-check{
+    display:grid; place-items:start center; min-height:30px; margin:0; padding:3px 0 0;
+  }
+  #history .rec-check input{ width:18px; height:18px; margin:0; }
+  #history .rec-time{ padding:4px 0 0; font-size:11px; white-space:nowrap; }
+  #history .rec-body{ min-width:0; }
+  #history .rec-words{
+    display:flex; align-items:flex-start; flex-wrap:wrap; gap:6px;
+    font-size:14px; line-height:1.45; word-break:normal;
+  }
+  #history .rec-item{
+    display:inline-flex; align-items:center; max-width:100%; min-height:28px;
+    padding:4px 9px; border:1px solid var(--line); border-radius:10px;
+    background:var(--soft); color:var(--ink); line-height:1.4;
+    overflow-wrap:anywhere;
+  }
+  #history .rec-tags{ margin-top:7px; }
+  #history .rec > .icon-btn{ width:28px; height:28px; margin-top:-2px; border-radius:9px; }
+
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <div class="top-left"><div class="brand"><i class="brand-dot"></i><span>随机选词器</span></div><button class="guide-link" id="guideBtnTop" type="button">使用说明</button></div>
     <nav class="nav" role="tablist" aria-label="切换视图">
       <button role="tab" id="tab-draw" aria-selected="true" aria-controls="view-draw">抽取</button>
       <button role="tab" id="tab-words" aria-selected="false" aria-controls="view-words"><span id="poolTabLabel">词库</span></button>
       <button role="tab" id="tab-settings" aria-selected="false" aria-controls="view-settings">设置</button>
     </nav>
+    <div class="top-left"><button class="guide-link" id="guideBtnTop" type="button">使用说明</button></div>
   </header>
 
   <div class="setbar" id="setBar" aria-label="切换方案"></div>
@@ -522,6 +934,10 @@
         <h3>抽取记录<span class="hist-count" id="historyCount"></span></h3>
         <button class="linkbtn" id="clearHistory" type="button" hidden>清空记录</button>
       </div>
+      <div class="row batch-bar batch-start-toolbar" id="historyBatch" style="gap:10px; flex-wrap:wrap; margin:-4px 0 10px; display:none;">
+        <button class="linkbtn danger" id="historyBatchStart" type="button">批量删除</button>
+        <span class="grow"></span>
+      </div>
       <div id="history"></div>
     </section>
   </main>
@@ -546,17 +962,25 @@
       <button class="linkbtn" id="restoreAll" type="button" hidden>全部恢复可抽</button>
       <span id="sortHint">按拼音排序</span>
     </div>
-    <div class="row batch-bar" id="wordsBatch" style="gap:10px; flex-wrap:wrap; margin:-4px 0 10px; display:none;">
+    <div class="row batch-bar batch-start-toolbar" id="wordsBatch" style="gap:10px; flex-wrap:wrap; margin:-4px 0 10px; display:none;">
       <button class="linkbtn" id="wordsBatchDisable" type="button">批量禁用</button>
       <button class="linkbtn danger" id="wordsBatchDelete" type="button">批量删除</button>
       <span class="grow"></span>
-      <span class="stat" id="wordsSelCount"></span>
     </div>
-    <div class="row batch-bar" id="wordsModeBar" style="gap:10px; flex-wrap:wrap; margin:-4px 0 10px; display:none;">
-      <button class="linkbtn" id="wordsSelectAll" type="button">全选本页</button>
-      <button class="linkbtn" id="wordsModeCancel" type="button">取消</button>
-      <span class="grow"></span>
-      <button class="btn-sm" id="wordsModeConfirm" type="button">确认禁用</button>
+    <div class="bulk-toolbar" id="wordsModeBar" style="display:none;">
+      <div class="bulk-toolbar-info">
+        <div class="bulk-toolbar-copy">
+          <strong id="wordsModeTitle">批量禁用</strong>
+          <span id="wordsModeDescription">选择要禁用的内容；禁用后仍可随时恢复。</span>
+        </div>
+        <span class="bulk-toolbar-count" id="wordsSelCount">已选 0 项</span>
+      </div>
+      <div class="bulk-toolbar-actions">
+        <button class="bulk-select" id="wordsSelectAll" type="button">全选本页</button>
+        <span class="bulk-spacer"></span>
+        <button class="bulk-cancel" id="wordsModeCancel" type="button">取消选择</button>
+        <button class="bulk-confirm" id="wordsModeConfirm" type="button" disabled>确认禁用</button>
+      </div>
     </div>
 
     <div class="wordlist" id="wordList"></div>
@@ -566,9 +990,7 @@
 
   <!-- ══ 设置 ══ -->
   <main class="view" id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-    
-
-    <section class="block" style="margin-top:0">
+    <section class="block">
       <div class="block-head"><h3>当前方案</h3></div>
       <div class="card">
         <div class="setrow">
@@ -588,7 +1010,7 @@
       </div>
     </section>
 
-    <section class="block">
+<section class="block">
       <div class="block-head"><h3>文字</h3></div>
       <div class="card">
         <div class="setrow">
@@ -636,7 +1058,7 @@
       </div>
     </section>
 
-    <section class="block">
+<section class="block">
       <div class="block-head"><h3>抽取规则</h3></div>
       <div class="card">
         <div class="setrow">
@@ -737,7 +1159,21 @@
       </div>
     </section>
 
-    <p class="note" id="ruleNote">规则：所有词初始概率相同。同一个词在一个刷新周期内被抽到第 3 次，权重乘以 0.5，之后每再满 3 次再乘一次，其余词因此相对上升。每天 04:00 刷新，概率全部恢复相同。</p>
+<p class="note" id="ruleNote">规则：所有词初始概率相同。同一个词在一个刷新周期内被抽到第 3 次，权重乘以 0.5，之后每再满 3 次再乘一次，其余词因此相对上升。每天 04:00 刷新，概率全部恢复相同。</p>
+
+<section class="block" style="margin-top:0">
+      <div class="block-head"><h3>外观</h3></div>
+      <div class="card palette-card">
+        <div class="palette-options" role="group" aria-label="选择界面配色">
+          <button class="palette-option" type="button" data-palette="mono" aria-pressed="false"><span class="palette-dots" style="--dot-a:#f5f5f3;--dot-b:#fff;--dot-c:#777"><i></i><i></i><i></i></span><span>黑白</span></button>
+          <button class="palette-option" type="button" data-palette="green" aria-pressed="true"><span class="palette-dots" style="--dot-a:#fbfdfb;--dot-b:#fff;--dot-c:#e4f0e1"><i></i><i></i><i></i></span><span>浅绿</span></button>
+          <button class="palette-option" type="button" data-palette="purple" aria-pressed="false"><span class="palette-dots" style="--dot-a:#fcfaff;--dot-b:#fff;--dot-c:#e8def3"><i></i><i></i><i></i></span><span>浅紫</span></button>
+          <button class="palette-option" type="button" data-palette="blue" aria-pressed="false"><span class="palette-dots" style="--dot-a:#f9fcfe;--dot-b:#fff;--dot-c:#d9e9f4"><i></i><i></i><i></i></span><span>浅蓝</span></button>
+          <button class="palette-option" type="button" data-palette="pink" aria-pressed="false"><span class="palette-dots" style="--dot-a:#fffafb;--dot-b:#fff;--dot-c:#f8e5ec"><i></i><i></i><i></i></span><span>浅粉</span></button>
+        </div>
+        <p class="palette-note">背景、卡片和按钮会一起换色，文字保持黑灰。</p>
+      </div>
+    </section>
 
     <section class="block">
       <div class="block-head"><h3>数据</h3></div>
@@ -764,7 +1200,7 @@
       </div>
       <div class="setrow">
         <div>
-          <div class="set-label">版本</div>
+          <div class="set-label">当前版本</div>
           <div class="set-desc" id="appVersionText">—</div>
         </div>
         <button class="linkbtn" id="checkUpdateBtn" type="button">检查更新</button>
@@ -972,7 +1408,7 @@ const FW = (function () {
   }
   function emptyState() {
     const s = newSet('默认');
-    return { version: 2, activeSetId: s.id, sets: [s], app: { name: '随机抽取', icon: '' } };
+    return { version: 2, activeSetId: s.id, sets: [s], app: { name: '随机抽取', icon: '', palette: 'green' } };
   }
   function normalizeWords(rawWords) {
     const out = [];
@@ -1083,7 +1519,7 @@ const FW = (function () {
     return state;
   }
   function normalizeApp(rawApp) {
-    const out = { name: '随机抽取', icon: '' };
+    const out = { name: '随机抽取', icon: '', palette: 'green' };
     const a = rawApp && typeof rawApp === 'object' ? rawApp : {};
     if (typeof a.name === 'string') {
       const n = a.name.trim().slice(0, 30);
@@ -1092,6 +1528,7 @@ const FW = (function () {
     if (typeof a.icon === 'string' && /^data:image\//.test(a.icon) && a.icon.length < 32e6) {
       out.icon = a.icon;
     }
+    if (['mono', 'green', 'purple', 'blue', 'pink'].includes(a.palette)) out.palette = a.palette;
     return out;
   }
 
@@ -1118,6 +1555,7 @@ let lastPicked = [];
 let rolling = false;
 let histView = { key: null, page: 0 };
 let histSel = new Set();
+let historyBatchMode = false;
 const HIST_PAGE_SIZE = 5;
 
 /* ── 多个方案：state.sets + activeSetId，words/history/settings 代理到当前套 ── */
@@ -1145,6 +1583,7 @@ function switchSet(id) {
   histView = { key: null, page: 0 };
   wordsView = { page: 0, query: '', editingId: null };
   histSel = new Set();
+  historyBatchMode = false;
   wordsSel = new Set();
   wordsMode = null;
   const q = $('#wordSearch');
@@ -1189,6 +1628,7 @@ function askConfirm(msg, onOk) {
   if (input) input.hidden = true;
   if (!modal || !msgEl) { if (onOk) onOk(); return; }
   msgEl.textContent = msg;
+  modal.dataset.destructive = /删除|清空/.test(msg) ? 'true' : 'false';
   confirmCb = onOk || null;
   modal.hidden = false;
   const ok = $('#modalOk');
@@ -1261,7 +1701,37 @@ function flushSave() {
 }
 
 /** 把可自定义的文案（标题、词库名、单位）应用到界面 */
+function mixHexColor(a, b, ratio) {
+  const parse = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const ca = parse(a), cb = parse(b);
+  return '#' + ca.map((v, i) => Math.round(v * (1 - ratio) + cb[i] * ratio).toString(16).padStart(2, '0')).join('');
+}
+
+const APP_PALETTES = {
+  mono:{bg:'#f5f5f3',surface:'#fff',soft:'#ededeb',soft2:'#e5e5e3',line:'#dededb',line2:'#c9c9c6',accent:'#e5e5e2',strong:'#666663',accentSoft:'#ededeb'},
+  green:{bg:'#fbfdfb',surface:'#ffffff',soft:'#f6faf4',soft2:'#f1f7ef',line:'#edf3eb',line2:'#e2ebe0',accent:'#e4f0e1',strong:'#8ca98c',accentSoft:'#f2f8f0'},
+  purple:{bg:'#fcfaff',surface:'#fff',soft:'#f7f3fa',soft2:'#f1ebf6',line:'#eee7f3',line2:'#e3daed',accent:'#e8def3',strong:'#8c779e',accentSoft:'#f5f0f8'},
+  blue:{bg:'#f9fcfe',surface:'#fff',soft:'#f2f8fb',soft2:'#ebf4f8',line:'#e6eff4',line2:'#d7e6ef',accent:'#d9e9f4',strong:'#718da3',accentSoft:'#f1f7fa'},
+  pink:{bg:'#fffafb',surface:'#fff',soft:'#fcf5f8',soft2:'#f9eef3',line:'#f2e5eb',line2:'#ead5df',accent:'#f8e5ec',strong:'#9a7886',accentSoft:'#fbf3f6'}
+};
+function applyThemeColor() {
+  const name = state.app && APP_PALETTES[state.app.palette] ? state.app.palette : 'green';
+  const p = APP_PALETTES[name];
+  const rgb = [1,3,5].map((i) => parseInt(p.strong.slice(i,i+2),16));
+  const root = document.documentElement;
+  [['--bg',p.bg],['--surface',p.surface],['--soft',p.soft],['--soft2',p.soft2],
+   ['--line',p.line],['--line2',p.line2],['--ink','#111111'],['--ink2','#57574f'],
+   ['--ink3','#85857e'],['--accent',p.accent],['--warm',p.strong],
+   ['--accent-strong',p.strong],['--accent-soft',p.accentSoft],
+   ['--accent-contrast','#27312a'],['--accent-shadow','rgba('+rgb.join(',')+',.18)']]
+    .forEach(([key,value]) => root.style.setProperty(key,value));
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = p.bg;
+  $$('.palette-option').forEach((button) => button.setAttribute('aria-pressed',String(button.dataset.palette === name)));
+}
+
 function applyTexts() {
+  applyThemeColor();
   const title = (state.settings.title || '').trim();
   const pool = state.settings.poolName || FW.DEFAULT_SETTINGS.poolName;
   const unit = state.settings.unitName || FW.DEFAULT_SETTINGS.unitName;
@@ -1377,8 +1847,13 @@ function renderHistory() {
   const total = state.history.length;
   if (countEl) countEl.textContent = total ? `${total} 条` : '';
 
+  const batchStart = $('#historyBatch');
+  if (batchStart) batchStart.style.display = total && !historyBatchMode ? 'flex' : 'none';
   if (!total) {
     histView = { key: null, page: 0 };
+    historyBatchMode = false;
+    histSel.clear();
+    if (batchStart) batchStart.style.display = 'none';
     box.innerHTML = '<div class="empty">还没有抽取记录。按上面的<b>抽取</b>按钮，这里会记下每次的结果和时间。</div>';
     return;
   }
@@ -1449,14 +1924,14 @@ function renderHistory() {
       }
     }
     const idx = state.history.indexOf(h);
-    return `<div class="rec">` +
-      `<label class="pick"><input type="checkbox" data-hcheck="${idx}"${histSel.has(idx) ? ' checked' : ''} aria-label="选择这条记录"></label>` +
+    return `<div class="rec${historyBatchMode ? ' is-batch' : ''}">` +
+      (historyBatchMode ? `<label class="rec-check"><input type="checkbox" data-hcheck="${idx}"${histSel.has(idx) ? ' checked' : ''} aria-label="选择这条记录"></label>` : '') +
       `<time class="rec-time" title="${FW.fmtDateTime(h.at)}">${FW.clockLabel(new Date(h.at))}</time>` +
       `<div class="rec-body"><div class="rec-words">` +
-      h.words.map((it) => esc(it.text)).join('<span class="sep">·</span>') +
+      h.words.map((it) => `<span class="rec-item">${esc(it.text)}</span>`).join('') +
       `</div>` + (chips.length ? `<div class="rec-tags">${chips.join('')}</div>` : '') +
       `</div>` +
-      `<button class="icon-btn" data-hdel="${idx}" type="button" title="删除这条" aria-label="删除这条">×</button>` +
+      (historyBatchMode ? '' : `<button class="icon-btn" data-hdel="${idx}" type="button" title="删除这条" aria-label="删除这条">×</button>`) +
       `</div>`;
   }).join('');
 
@@ -1468,12 +1943,23 @@ function renderHistory() {
       `</div>`
     : '';
 
-  const toolbar = `<div class="row" style="margin:8px 0 2px; gap:8px; flex-wrap:wrap">
-      <button class="linkbtn" data-hall="1" type="button">全选本页</button>
-      <button class="linkbtn danger" data-hdelsel="1" type="button">删除所选</button>
-      <span class="grow"></span>
-      <span class="stat">${histSel.size ? '已选 ' + histSel.size : ''}</span>
-    </div>`;
+  const pageIndexes = slice.map((h) => state.history.indexOf(h));
+  const allPageSelected = pageIndexes.length > 0 && pageIndexes.every((i) => histSel.has(i));
+  const toolbar = historyBatchMode ? `<div class="bulk-toolbar history-bulk-toolbar" data-mode="delete">
+      <div class="bulk-toolbar-info">
+        <div class="bulk-toolbar-copy">
+          <strong>批量删除记录</strong>
+          <span>勾选要删除的记录，确认后一次处理。</span>
+        </div>
+        <span class="bulk-toolbar-count">${`已选 ${histSel.size} 项`}</span>
+      </div>
+      <div class="bulk-toolbar-actions">
+        <button class="bulk-select" data-hall="1" type="button">${allPageSelected ? '取消全选' : '全选本页'}</button>
+        <span class="bulk-spacer"></span>
+        <button class="bulk-cancel" data-hcancel="1" type="button">取消选择</button>
+        <button class="bulk-confirm bulk-danger" data-hdelsel="1" type="button"${histSel.size ? '' : ' disabled'}>确认删除${histSel.size ? ` · ${histSel.size} 项` : ''}</button>
+      </div>
+    </div>` : '';
 
   box.innerHTML = `<div class="datebar">${datebar}</div>${toolbar}${rows}${pager}`;
 }
@@ -1502,6 +1988,13 @@ function bindHistoryEvents() {
       renderHistory();
       return;
     }
+    const hcancel = target.closest ? target.closest('[data-hcancel]') : null;
+    if (hcancel) {
+      histSel.clear();
+      historyBatchMode = false;
+      renderHistory();
+      return;
+    }
     const hsel = target.closest ? target.closest('[data-hdelsel]') : null;
     if (hsel) {
       if (!histSel.size) { toast('先勾选要删除的记录'); return; }
@@ -1509,6 +2002,7 @@ function bindHistoryEvents() {
       askConfirm(`删除选中的 ${n} 条记录？`, () => {
         Array.from(histSel).sort((a, b) => b - a).forEach((i) => state.history.splice(i, 1));
         histSel.clear();
+        historyBatchMode = false;
         save(); renderHistory(); renderDraw();
         toast('已删除');
       });
@@ -1593,7 +2087,17 @@ function measureName() {
 
 function updateWordsBatchUI() {
   const modeConfirm = $('#wordsModeConfirm');
-  if (modeConfirm) modeConfirm.textContent = (wordsMode === 'disable' ? '确认禁用' : '确认删除') + (wordsSel.size ? ` (${wordsSel.size})` : '');
+  const modeTitle = $('#wordsModeTitle');
+  const modeDescription = $('#wordsModeDescription');
+  const deleting = wordsMode === 'delete';
+  if (modeTitle) modeTitle.textContent = deleting ? '批量删除' : '批量禁用';
+  if (modeDescription) modeDescription.textContent = deleting
+    ? '删除后无法恢复，请确认选择无误。'
+    : '禁用后会保留在词库中，也可以随时重新启用。';
+  if (modeConfirm) {
+    modeConfirm.textContent = (deleting ? '确认删除' : '确认禁用') + (wordsSel.size ? ` · ${wordsSel.size} 项` : '');
+    modeConfirm.disabled = !wordsSel.size;
+  }
   const selectAllBtn = $('#wordsSelectAll');
   if (selectAllBtn) {
     const boxes = Array.from(document.querySelectorAll('#wordList [data-wordcheck]'));
@@ -1601,7 +2105,7 @@ function updateWordsBatchUI() {
     selectAllBtn.textContent = boxes.length && checked === boxes.length ? '取消全选' : '全选本页';
   }
   const selCountEl = $('#wordsSelCount');
-  if (selCountEl) selCountEl.textContent = wordsSel.size ? `已选 ${wordsSel.size}` : '';
+  if (selCountEl) selCountEl.textContent = `已选 ${wordsSel.size} 项`;
 }
 
 function renderWords() {
@@ -1636,9 +2140,10 @@ function renderWords() {
   const batchEl = $('#wordsBatch');
   if (batchEl) batchEl.style.display = list.length && !wordsMode ? 'flex' : 'none';
   const modeEl = $('#wordsModeBar');
-  if (modeEl) modeEl.style.display = list.length && wordsMode ? 'flex' : 'none';
-  const selCountEl = $('#wordsSelCount');
-  if (selCountEl) selCountEl.textContent = wordsSel.size ? `已选 ${wordsSel.size}` : '';
+  if (modeEl) {
+    modeEl.style.display = list.length && wordsMode ? 'flex' : 'none';
+    modeEl.dataset.mode = wordsMode || '';
+  }
 
   if (!list.length) {
     box.innerHTML = `<div class="empty" style="margin-top:4px">没有找到包含「${esc(query)}」的${esc(unit)}</div>`;
@@ -1741,6 +2246,7 @@ function renderSettings() {
   $('#setHour').value = s.resetHour;
   $('#setThreshold').value = s.threshold || FW.DEFAULT_SETTINGS.threshold;
   $('#setTitle').value = s.title || '';
+  $$('.palette-option').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.palette === (state.app.palette || 'green'))));
   $('#setPoolName').value = s.poolName || FW.DEFAULT_SETTINGS.poolName;
   $('#setUnit').value = s.unitName || FW.DEFAULT_SETTINGS.unitName;
   const measureEl = $('#setMeasure');
@@ -1834,7 +2340,7 @@ function renderSets() {
     return `<button type="button" class="set-chip" data-setid="${esc(s.id)}" aria-pressed="${active}">${esc(s.name)}<i>${s.words.length}</i></button>`;
   }).join('');
   bar.innerHTML = `<div class="setbar-scroll" id="setBarScroll">${chips}</div>` +
-    '<button type="button" class="set-chip set-add" data-setadd="1" title="新建方案">＋</button>';
+    '<button type="button" class="set-chip set-add" data-setadd="1" title="新建方案" aria-label="新建方案"><span class="set-add-icon" aria-hidden="true">＋</span><span class="set-add-label">新建</span></button>';
 }
 
 function renderAll() {
@@ -2201,6 +2707,7 @@ $('#clearHistory').addEventListener('click', () => {
   askConfirm(`清空全部抽取记录？${state.settings.poolName}不受影响，但今天的被抽次数会一起清零。`, () => {
     state.history = [];
     histSel = new Set();
+    historyBatchMode = false;
     save(); renderAll();
     toast('记录已清空');
   });
@@ -2620,6 +3127,12 @@ document.addEventListener('contextmenu', (e) => {
   e.preventDefault();
 });
 bindHistoryEvents();
+const historyBatchStart = $('#historyBatchStart');
+if (historyBatchStart) historyBatchStart.addEventListener('click', () => {
+  historyBatchMode = true;
+  histSel.clear();
+  renderHistory();
+});
 if ($('#setBar')) setupSetDrag();
 
 /* 所有弹窗加一个右上角关闭按钮 */
@@ -2639,6 +3152,13 @@ $$('.modal-card').forEach((card) => {
   });
   card.appendChild(btn);
 });
+$$('.palette-option').forEach((button) => button.addEventListener('click', () => {
+  state.app.palette = button.dataset.palette;
+  applyThemeColor();
+  scheduleSave();
+  renderAll();
+}));
+
 renderAll();
 save({ silent: true }); // 首次打开时把初始状态落盘
 $('#savedAt').textContent = '已保存 ' + FW.clockLabel(new Date()) + ' · 实时保存';
@@ -2765,11 +3285,11 @@ async function fetchVersionInfo() {
 }
 
 async function readNativeVersion() {
+  const el = $('#appVersionText');
   const build = window.__APP_VERSION__;
   if (build && build.code) {
     nativeVersionCode = Number(build.code) || 0;
-    const el = $('#appVersionText');
-    if (el) el.textContent = 'v' + (build.name || String(nativeVersionCode));
+    if (el) el.textContent = 'App v' + (build.name || String(nativeVersionCode));
     return;
   }
   if (!IS_NATIVE) return;
@@ -2778,10 +3298,13 @@ async function readNativeVersion() {
     if (plugins.App && plugins.App.getInfo) {
       const info = await plugins.App.getInfo();
       nativeVersionCode = parseInt(info.versionCode, 10) || 0;
-      const el = $('#appVersionText');
-      if (el) el.textContent = 'v' + info.version;
+      if (el) el.textContent = 'App v' + (info.version || String(nativeVersionCode));
+    } else if (el) {
+      el.textContent = 'App 版本暂不可用';
     }
-  } catch (e) {}
+  } catch (e) {
+    if (el) el.textContent = 'App 版本读取失败';
+  }
 }
 
 async function checkUpdate(manual) {
@@ -2869,64 +3392,60 @@ if (updateModal) {
 const GUIDE_KEY = 'word-picker.guide.v1';
 function guideHtml(isApp) {
   const web = 'https://zzz10zz.github.io/random-pick/';
-  const base = `
-    <p><b>它是做什么的</b><br>帮你从自己准备的内容里随机挑，可以是词、小说、设定、选项……一次挑一个或多个都行，由你自己定。</p>
-    <p><b>快速上手</b></p>
+  const app = 'https://github.com/zzz10zz/random-pick/releases/latest';
+  const shared = `
+    <p>欢迎来抽一抽！先把想抽的内容放进「词库」，再回到「抽取」页点一下，结果就会自动记下来。</p>
+
+    <p><b>两步开始</b></p>
+    <ol>
+      <li>在「词库」输入一项内容，点「添加」或按回车。想补充说明时可以填写详情；详情不会影响抽取。</li>
+      <li>回到「抽取」页开始抽取。一次要抽几项，可以在「设置」→「抽取规则」里调整。</li>
+    </ol>
+
+    <p><b>方案和词库</b></p>
     <ul>
-      <li>在「词库」页输入名称添加，可加一行灰色详情（选填）</li>
-      <li>回「抽取」页点抽取，结果会记在下方</li>
-      <li>想抽几个，在设置里改「每次抽取数量」</li>
+      <li>顶部可以切换方案，点「＋ 新建」再开一套。每套方案都有自己的词库、记录和抽取规则。</li>
+      <li>词库会按拼音排序，也能搜索。内容可以编辑、单独禁用或删除。</li>
+      <li>禁用只是暂时不参与抽取，随时能恢复；删除后无法恢复。</li>
+      <li>批量处理时先点「批量禁用」或「批量删除」，勾选后再确认。「全选本页」只选当前页。</li>
     </ul>
-    <p><b>词库管理</b></p>
+
+    <p><b>抽取规则小贴士</b></p>
     <ul>
-      <li>分页显示，按拼音排序，支持输入任意几个字模糊搜索</li>
-      <li>每条可以编辑、删除；点「批量禁用 / 批量删除」后勾选，再点右侧确认</li>
-      <li>禁用的内容不参与任何抽取规则</li>
+      <li>「固定平均概率」让所有可抽内容机会相同，并会停用其他概率规则。</li>
+      <li>「抽过的下次不再抽」会先把抽中过的内容放一边；可在词库点「全部恢复可抽」，或等自动刷新后再抽。</li>
+      <li>「抽到多次后降概率」会在同一刷新周期内降低重复抽中内容的权重。</li>
+      <li>自动刷新按设置的周期和时间恢复状态；关闭后，已抽状态可在词库手动恢复，降概率不会自动清零。</li>
     </ul>
-    <p><b>多个方案</b></p>
+
+    <p><b>记录和整理</b></p>
     <ul>
-      <li>顶部「＋」新建方案，每个方案有独立的词库、记录和设置</li>
-      <li>顶部方案条可横向滑动，长按可直接拖动排序</li>
-      <li>顶部方案条长按拖动即可调整顺序</li>
+      <li>按日期查看记录，记录多时可以翻页；点「×」可单独删除。</li>
+      <li>要一次整理多条，点「批量删除」，勾选记录或全选本页，再确认删除。</li>
+      <li>「清空记录」会移除当前方案的全部记录；降概率统计也会随记录清空。</li>
     </ul>
-    <p><b>抽取规则</b></p>
+
+    <p><b>配色和备份</b></p>
     <ul>
-      <li><b>固定平均概率</b>：所有内容始终等概率</li>
-      <li><b>抽过不再抽</b>：抽过的从池子里拿走，可单独恢复或全部恢复</li>
-      <li><b>抽多降概率</b>：同一个被抽到一定次数后权重下降</li>
-      <li><b>自动刷新</b>：到设定时间恢复概率和已抽状态；关掉只能手动刷新</li>
-    </ul>
-    <p><b>记录</b></p>
-    <ul>
-      <li>按天分组，可翻页查看，标出当天第几次抽到同一个</li>
-      <li>每条可单独删除，也可勾选后删除所选</li>
-    </ul>
-    <p><b>备份</b></p>
-    <ul>
-      <li>导出可选：全部方案或当前方案、词库和设置、抽取记录</li>
-      <li>导入只覆盖对应的内容</li>
-      <li>换设备、清缓存前建议先导出</li>
-    </ul>
-    <p><b>个性化</b></p>
-    <ul>
-      <li>标题、词库名、单位叫法都能改；量词可设 个 / 本 / 件 / 条，留空则不显示</li>
-      <li>标题末尾问号可开关</li>
+      <li>在「设置」→「外观」选黑白、浅绿、浅紫、浅蓝或浅粉。文字保持黑色和灰色，配色保存在当前设备。</li>
+      <li>导出时可选全部方案或当前方案，并选择是否包含词库、设置和记录。导入会覆盖备份里对应的内容，操作前请确认选对文件。</li>
+      <li>数据保存在当前 App 或浏览器，不会自动互相同步。换设备或清除本机数据前，记得先导出备份。</li>
     </ul>`;
   const platform = isApp ? `
-    <p><b>App 版</b></p>
+    <p><b>如果你正在用 App</b></p>
     <ul>
-      <li>网页版地址：<a href="${web}" target="_blank" rel="noopener">${web}</a></li>
-      <li>发现新版本会在应用内弹窗提示，下载后直接安装，数据不受影响</li>
-      <li>按返回键会先询问是否退出（可在设置里关闭确认）</li>
-      <li>数据存在应用内，卸载会删除</li>
+      <li>App 最新版本：<strong data-latest-app-version>正在读取…</strong>；已安装版本可在「设置」→「关于」查看。</li>
+      <li>到「设置」→「关于」点「检查更新」，可获取并安装新版本。</li>
+      <li>手机返回键是否先询问再退出，也可以在「关于」里设置。</li>
+      <li>想改用网页版？<a href="${web}" target="_blank" rel="noopener">打开网页版</a></li>
     </ul>` : `
-    <p><b>网页版</b></p>
+    <p><b>如果你正在用网页版</b></p>
     <ul>
-      <li>刷新页面就是最新版本，不需要检查更新</li>
-      <li>数据存在当前浏览器，换浏览器或清缓存会看不到</li>
-      <li>也可以在手机上装 App 版，下载：<a href="https://github.com/zzz10zz/random-pick/releases/latest" target="_blank" rel="noopener">github.com/zzz10zz/random-pick/releases/latest</a></li>
+      <li>「设置」→「关于」会显示网页版本；刷新页面即可加载最新网页。</li>
+      <li>App 最新版本：<strong data-latest-app-version>正在读取…</strong>。</li>
+      <li>想安装 App？<a href="${app}" target="_blank" rel="noopener">下载 App</a></li>
     </ul>`;
-  return base + platform + '<p class="guide-tip">数据只存在本机，换设备或清缓存前记得导出备份。</p>';
+  return shared + platform;
 }
 
 function showGuide() {
@@ -2937,19 +3456,21 @@ function showGuide() {
   if (body) body.innerHTML = guideHtml(isApp);
   document.body.classList.add('no-scroll');
   m.hidden = false;
-  if (!isApp) {
-    fetch('./version.json?t=' + Date.now(), { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((info) => {
-        const link = body && body.querySelector('a[href*="releases/latest"]');
-        if (link && info && info.apkUrl) {
-          link.href = info.apkUrl;
-          link.textContent = '下载 App v' + info.version;
-        }
-      })
-      .catch(() => {});
-  }
+
+  fetchVersionInfo().then((info) => {
+    const latest = body && body.querySelector('[data-latest-app-version]');
+    if (latest) latest.textContent = info && info.version ? 'v' + info.version : '暂时无法获取';
+    const link = body && body.querySelector('a[href*="releases/latest"]');
+    if (link && info && info.apkUrl) {
+      link.href = info.apkUrl;
+      link.textContent = '下载 App v' + (info.version || '');
+    }
+  }).catch(() => {
+    const latest = body && body.querySelector('[data-latest-app-version]');
+    if (latest) latest.textContent = '暂时无法获取，请到「关于」检查更新';
+  });
 }
+
 function closeGuide() {
   const m = $('#guideModal');
   if (m) m.hidden = true;
@@ -2990,14 +3511,14 @@ async function loadWebVersion() {
     if (!res.ok) return;
     const info = await res.json();
     const el = $('#appVersionText');
-    if (el && info.version) el.textContent = '网页版 v' + info.version + ' · 刷新即最新';
+    if (el && info.version) el.textContent = '网页版 v' + info.version + ' · 当前网页版本';
   } catch (e) {}
 }
 
 const CHECK_UPDATE_NODE = $('#checkUpdateBtn');
 if (CHECK_UPDATE_NODE) CHECK_UPDATE_NODE.hidden = !IS_NATIVE;
 const APP_VERSION_NODE = $('#appVersionText');
-if (APP_VERSION_NODE) APP_VERSION_NODE.textContent = IS_NATIVE ? '—' : '网页版 · 刷新页面即最新';
+if (APP_VERSION_NODE) APP_VERSION_NODE.textContent = IS_NATIVE ? 'App 版本读取中…' : '网页版版本读取中…';
 
 if (IS_NATIVE) readNativeVersion().then(() => checkUpdate(false));
 else loadWebVersion();

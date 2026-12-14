@@ -1,11 +1,12 @@
 /* 随机抽取 · Service Worker（网络优先，离线时回退缓存） */
-const CACHE = 'suijichouqu-v3';
+const CACHE = 'suijichouqu-v4';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
+  './cat-watermark.svg',
 ];
 
 self.addEventListener('install', (event) => {
