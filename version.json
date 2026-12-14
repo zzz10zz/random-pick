@@ -1,11 +1,11 @@
 {
-  "version": "2.1.18",
-  "versionCode": 30,
-  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.18/suijichouqu-v2.1.18.apk",
+  "version": "2.3.0",
+  "versionCode": 31,
+  "apkUrl": "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.3.0/suijichouqu-v2.3.0.apk",
   "apkUrls": [
-    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.1.18/suijichouqu-v2.1.18.apk",
-    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.1.18/suijichouqu-v2.1.18.apk",
-    "https://github.com/zzz10zz/random-pick/releases/download/v2.1.18/suijichouqu-v2.1.18.apk"
+    "https://ghfast.top/https://github.com/zzz10zz/random-pick/releases/download/v2.3.0/suijichouqu-v2.3.0.apk",
+    "https://gh-proxy.com/https://github.com/zzz10zz/random-pick/releases/download/v2.3.0/suijichouqu-v2.3.0.apk",
+    "https://github.com/zzz10zz/random-pick/releases/download/v2.3.0/suijichouqu-v2.3.0.apk"
   ],
-  "notes": "App 最新版 2.1.18：仅在长按方案条进入拖动时震动；网页版无震动。"
+  "notes": "App 最新版 2.3.0：修复拖动顶部方案后方案列表跳回第一项的问题。"
 }
