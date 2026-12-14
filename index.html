@@ -3440,13 +3440,15 @@ function guideHtml(isApp) {
   const platform = isApp ? `
     <p><b>如果你正在用 App</b></p>
     <ul>
-      <li>到「设置」→「关于」查看 App 当前版本，点「检查更新」获取新版本。</li>
+      <li>App 最新版本：<strong data-latest-app-version>正在读取…</strong>；已安装版本可在「设置」→「关于」查看。</li>
+      <li>到「设置」→「关于」点「检查更新」，可获取并安装新版本。</li>
       <li>手机返回键是否先询问再退出，也可以在「关于」里设置。</li>
       <li>想改用网页版？<a href="${web}" target="_blank" rel="noopener">打开网页版</a></li>
     </ul>` : `
     <p><b>如果你正在用网页版</b></p>
     <ul>
       <li>「设置」→「关于」会显示网页版本；刷新页面即可加载最新网页。</li>
+      <li>App 最新版本：<strong data-latest-app-version>正在读取…</strong>。</li>
       <li>想安装 App？<a href="${app}" target="_blank" rel="noopener">下载 App</a></li>
     </ul>`;
   return shared + platform;
@@ -3460,19 +3462,21 @@ function showGuide() {
   if (body) body.innerHTML = guideHtml(isApp);
   document.body.classList.add('no-scroll');
   m.hidden = false;
-  if (!isApp) {
-    fetch('./version.json?t=' + Date.now(), { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((info) => {
-        const link = body && body.querySelector('a[href*="releases/latest"]');
-        if (link && info && info.apkUrl) {
-          link.href = info.apkUrl;
-          link.textContent = '下载 App v' + info.version;
-        }
-      })
-      .catch(() => {});
-  }
+
+  fetchVersionInfo().then((info) => {
+    const latest = body && body.querySelector('[data-latest-app-version]');
+    if (latest) latest.textContent = info && info.version ? 'v' + info.version : '暂时无法获取';
+    const link = body && body.querySelector('a[href*="releases/latest"]');
+    if (link && info && info.apkUrl) {
+      link.href = info.apkUrl;
+      link.textContent = '下载 App v' + (info.version || '');
+    }
+  }).catch(() => {
+    const latest = body && body.querySelector('[data-latest-app-version]');
+    if (latest) latest.textContent = '暂时无法获取，请到「关于」检查更新';
+  });
 }
+
 function closeGuide() {
   const m = $('#guideModal');
   if (m) m.hidden = true;
