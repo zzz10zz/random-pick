@@ -865,6 +865,31 @@
     background:var(--accent); border-color:var(--accent); color:var(--accent-contrast,#27312a);
   }
 
+
+  /* 抽取记录：让复选框、时间和多条结果在窄屏上对齐。 */
+  #history .rec{
+    grid-template-columns:22px 44px minmax(0,1fr) 28px;
+    gap:8px; align-items:start; padding:12px 10px;
+  }
+  #history .rec-check{
+    display:grid; place-items:start center; min-height:30px; margin:0; padding:3px 0 0;
+  }
+  #history .rec-check input{ width:18px; height:18px; margin:0; }
+  #history .rec-time{ padding:4px 0 0; font-size:11px; white-space:nowrap; }
+  #history .rec-body{ min-width:0; }
+  #history .rec-words{
+    display:flex; align-items:flex-start; flex-wrap:wrap; gap:6px;
+    font-size:14px; line-height:1.45; word-break:normal;
+  }
+  #history .rec-item{
+    display:inline-flex; align-items:center; max-width:100%; min-height:28px;
+    padding:4px 9px; border:1px solid var(--line); border-radius:10px;
+    background:var(--soft); color:var(--ink); line-height:1.4;
+    overflow-wrap:anywhere;
+  }
+  #history .rec-tags{ margin-top:7px; }
+  #history .rec > .icon-btn{ width:28px; height:28px; margin-top:-2px; border-radius:9px; }
+
 </style>
 </head>
 <body>
@@ -965,22 +990,6 @@
 
   <!-- ══ 设置 ══ -->
   <main class="view" id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-    
-
-    <section class="block" style="margin-top:0">
-      <div class="block-head"><h3>配色</h3></div>
-      <div class="card palette-card">
-        <div class="palette-options" role="group" aria-label="选择界面配色">
-          <button class="palette-option" type="button" data-palette="mono" aria-pressed="false"><span class="palette-dots" style="--dot-a:#f5f5f3;--dot-b:#fff;--dot-c:#777"><i></i><i></i><i></i></span><span>黑白</span></button>
-          <button class="palette-option" type="button" data-palette="green" aria-pressed="true"><span class="palette-dots" style="--dot-a:#fbfdfb;--dot-b:#fff;--dot-c:#e4f0e1"><i></i><i></i><i></i></span><span>浅绿</span></button>
-          <button class="palette-option" type="button" data-palette="purple" aria-pressed="false"><span class="palette-dots" style="--dot-a:#fcfaff;--dot-b:#fff;--dot-c:#e8def3"><i></i><i></i><i></i></span><span>浅紫</span></button>
-          <button class="palette-option" type="button" data-palette="blue" aria-pressed="false"><span class="palette-dots" style="--dot-a:#f9fcfe;--dot-b:#fff;--dot-c:#d9e9f4"><i></i><i></i><i></i></span><span>浅蓝</span></button>
-          <button class="palette-option" type="button" data-palette="pink" aria-pressed="false"><span class="palette-dots" style="--dot-a:#fffafb;--dot-b:#fff;--dot-c:#f8e5ec"><i></i><i></i><i></i></span><span>浅粉</span></button>
-        </div>
-        <p class="palette-note">背景、卡片和按钮会一起换色，文字保持黑灰。</p>
-      </div>
-    </section>
-
     <section class="block">
       <div class="block-head"><h3>当前方案</h3></div>
       <div class="card">
@@ -1001,7 +1010,7 @@
       </div>
     </section>
 
-    <section class="block">
+<section class="block">
       <div class="block-head"><h3>文字</h3></div>
       <div class="card">
         <div class="setrow">
@@ -1049,7 +1058,7 @@
       </div>
     </section>
 
-    <section class="block">
+<section class="block">
       <div class="block-head"><h3>抽取规则</h3></div>
       <div class="card">
         <div class="setrow">
@@ -1150,7 +1159,21 @@
       </div>
     </section>
 
-    <p class="note" id="ruleNote">规则：所有词初始概率相同。同一个词在一个刷新周期内被抽到第 3 次，权重乘以 0.5，之后每再满 3 次再乘一次，其余词因此相对上升。每天 04:00 刷新，概率全部恢复相同。</p>
+<p class="note" id="ruleNote">规则：所有词初始概率相同。同一个词在一个刷新周期内被抽到第 3 次，权重乘以 0.5，之后每再满 3 次再乘一次，其余词因此相对上升。每天 04:00 刷新，概率全部恢复相同。</p>
+
+<section class="block" style="margin-top:0">
+      <div class="block-head"><h3>外观</h3></div>
+      <div class="card palette-card">
+        <div class="palette-options" role="group" aria-label="选择界面配色">
+          <button class="palette-option" type="button" data-palette="mono" aria-pressed="false"><span class="palette-dots" style="--dot-a:#f5f5f3;--dot-b:#fff;--dot-c:#777"><i></i><i></i><i></i></span><span>黑白</span></button>
+          <button class="palette-option" type="button" data-palette="green" aria-pressed="true"><span class="palette-dots" style="--dot-a:#fbfdfb;--dot-b:#fff;--dot-c:#e4f0e1"><i></i><i></i><i></i></span><span>浅绿</span></button>
+          <button class="palette-option" type="button" data-palette="purple" aria-pressed="false"><span class="palette-dots" style="--dot-a:#fcfaff;--dot-b:#fff;--dot-c:#e8def3"><i></i><i></i><i></i></span><span>浅紫</span></button>
+          <button class="palette-option" type="button" data-palette="blue" aria-pressed="false"><span class="palette-dots" style="--dot-a:#f9fcfe;--dot-b:#fff;--dot-c:#d9e9f4"><i></i><i></i><i></i></span><span>浅蓝</span></button>
+          <button class="palette-option" type="button" data-palette="pink" aria-pressed="false"><span class="palette-dots" style="--dot-a:#fffafb;--dot-b:#fff;--dot-c:#f8e5ec"><i></i><i></i><i></i></span><span>浅粉</span></button>
+        </div>
+        <p class="palette-note">背景、卡片和按钮会一起换色，文字保持黑灰。</p>
+      </div>
+    </section>
 
     <section class="block">
       <div class="block-head"><h3>数据</h3></div>
@@ -1177,7 +1200,7 @@
       </div>
       <div class="setrow">
         <div>
-          <div class="set-label">版本</div>
+          <div class="set-label">当前版本</div>
           <div class="set-desc" id="appVersionText">—</div>
         </div>
         <button class="linkbtn" id="checkUpdateBtn" type="button">检查更新</button>
@@ -1895,10 +1918,10 @@ function renderHistory() {
     }
     const idx = state.history.indexOf(h);
     return `<div class="rec">` +
-      `<label class="pick"><input type="checkbox" data-hcheck="${idx}"${histSel.has(idx) ? ' checked' : ''} aria-label="选择这条记录"></label>` +
+      `<label class="rec-check"><input type="checkbox" data-hcheck="${idx}"${histSel.has(idx) ? ' checked' : ''} aria-label="选择这条记录"></label>` +
       `<time class="rec-time" title="${FW.fmtDateTime(h.at)}">${FW.clockLabel(new Date(h.at))}</time>` +
       `<div class="rec-body"><div class="rec-words">` +
-      h.words.map((it) => esc(it.text)).join('<span class="sep">·</span>') +
+      h.words.map((it) => `<span class="rec-item">${esc(it.text)}</span>`).join('') +
       `</div>` + (chips.length ? `<div class="rec-tags">${chips.join('')}</div>` : '') +
       `</div>` +
       `<button class="icon-btn" data-hdel="${idx}" type="button" title="删除这条" aria-label="删除这条">×</button>` +
@@ -3246,11 +3269,11 @@ async function fetchVersionInfo() {
 }
 
 async function readNativeVersion() {
+  const el = $('#appVersionText');
   const build = window.__APP_VERSION__;
   if (build && build.code) {
     nativeVersionCode = Number(build.code) || 0;
-    const el = $('#appVersionText');
-    if (el) el.textContent = 'v' + (build.name || String(nativeVersionCode));
+    if (el) el.textContent = 'App v' + (build.name || String(nativeVersionCode));
     return;
   }
   if (!IS_NATIVE) return;
@@ -3259,10 +3282,13 @@ async function readNativeVersion() {
     if (plugins.App && plugins.App.getInfo) {
       const info = await plugins.App.getInfo();
       nativeVersionCode = parseInt(info.versionCode, 10) || 0;
-      const el = $('#appVersionText');
-      if (el) el.textContent = 'v' + info.version;
+      if (el) el.textContent = 'App v' + (info.version || String(nativeVersionCode));
+    } else if (el) {
+      el.textContent = 'App 版本暂不可用';
     }
-  } catch (e) {}
+  } catch (e) {
+    if (el) el.textContent = 'App 版本读取失败';
+  }
 }
 
 async function checkUpdate(manual) {
@@ -3453,14 +3479,14 @@ async function loadWebVersion() {
     if (!res.ok) return;
     const info = await res.json();
     const el = $('#appVersionText');
-    if (el && info.version) el.textContent = '网页版 v' + info.version + ' · 刷新即最新';
+    if (el && info.version) el.textContent = '网页版 v' + info.version + ' · 当前网页版本';
   } catch (e) {}
 }
 
 const CHECK_UPDATE_NODE = $('#checkUpdateBtn');
 if (CHECK_UPDATE_NODE) CHECK_UPDATE_NODE.hidden = !IS_NATIVE;
 const APP_VERSION_NODE = $('#appVersionText');
-if (APP_VERSION_NODE) APP_VERSION_NODE.textContent = IS_NATIVE ? '—' : '网页版 · 刷新页面即最新';
+if (APP_VERSION_NODE) APP_VERSION_NODE.textContent = IS_NATIVE ? 'App 版本读取中…' : '网页版版本读取中…';
 
 if (IS_NATIVE) readNativeVersion().then(() => checkUpdate(false));
 else loadWebVersion();
