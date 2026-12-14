@@ -492,7 +492,7 @@
       --warm:#e6b76e;
     }
   }
-  html{ background:var(--bg); scroll-behavior:smooth; }
+  html{ background:var(--bg); color-scheme:light; scroll-behavior:smooth; }
   body{
     background:
       radial-gradient(ellipse at 50% -12%, rgba(117,155,119,.15), transparent 48%),
@@ -774,6 +774,11 @@
   .batch-start-toolbar .linkbtn.danger{
     color:#a4574d; background:#fbf0ed; border-color:#edd8d3;
   }
+  /* Keep history dates and appearance controls in the same palette. */
+  .datechip[aria-pressed="true"]{ background:var(--accent-soft); color:var(--ink); border-color:var(--line2); }
+  .datechip[aria-pressed="true"] i{ color:var(--ink2); opacity:1; }
+  .appearance-card .setrow + .setrow{ border-top:1px solid var(--line); }
+  .appearance-note{ margin:2px 0 0; color:var(--ink3); font-size:12px; }
   .bulk-toolbar{
     display:flex; flex-direction:column; gap:11px;
     width:100%; margin:0 0 12px; padding:13px;
@@ -828,7 +833,12 @@
   .guide-body ul{ margin:0 0 14px; padding-left:19px; }
   .guide-body li{ margin:0 0 5px; }
   @media(max-width:520px){
-    .bulk-toolbar{ padding:11px; border-radius:16px; }
+    /* Keep history dates and appearance controls in the same palette. */
+  .datechip[aria-pressed="true"]{ background:var(--accent-soft); color:var(--ink); border-color:var(--line2); }
+  .datechip[aria-pressed="true"] i{ color:var(--ink2); opacity:1; }
+  .appearance-card .setrow + .setrow{ border-top:1px solid var(--line); }
+  .appearance-note{ margin:2px 0 0; color:var(--ink3); font-size:12px; }
+  .bulk-toolbar{ padding:11px; border-radius:16px; }
     .bulk-toolbar-info{ align-items:flex-start; }
     .bulk-toolbar-actions{ gap:6px; }
     .bulk-select,.bulk-cancel,.bulk-confirm{ min-height:40px; padding:8px 10px; font-size:12px; }
@@ -953,17 +963,28 @@
 
     <section class="block" style="margin-top:0">
       <div class="block-head"><h3>外观</h3></div>
-      <div class="card">
+      <div class="card appearance-card">
         <div class="setrow">
           <div>
-            <div class="set-label">界面颜色</div>
-            <div class="set-desc">用颜色盘挑选喜欢的强调色，立即应用到按钮和高亮。</div>
+            <div class="set-label">背景颜色</div>
+            <div class="set-desc">调整页面底色，卡片和气泡保持独立配色。</div>
           </div>
-          <label class="color-control" for="setAccentColor">
-            <input type="color" id="setAccentColor" value="#86b989" aria-label="选择界面颜色">
-            <span class="color-value" id="themeColorValue">#557B60</span>
+          <label class="color-control" for="setBackgroundColor">
+            <input type="color" id="setBackgroundColor" value="#f1f7ef" aria-label="选择背景颜色">
+            <span class="color-value" id="backgroundColorValue">#F1F7EF</span>
           </label>
         </div>
+        <div class="setrow">
+          <div>
+            <div class="set-label">气泡颜色</div>
+            <div class="set-desc">调整卡片、记录和弹框等内容区域的颜色。</div>
+          </div>
+          <label class="color-control" for="setBubbleColor">
+            <input type="color" id="setBubbleColor" value="#e8f2e6" aria-label="选择气泡颜色">
+            <span class="color-value" id="bubbleColorValue">#E8F2E6</span>
+          </label>
+        </div>
+        <p class="appearance-note">文字始终保持黑色与灰色，保证阅读清晰。</p>
       </div>
     </section>
 
@@ -1371,7 +1392,7 @@ const FW = (function () {
   }
   function emptyState() {
     const s = newSet('默认');
-    return { version: 2, activeSetId: s.id, sets: [s], app: { name: '随机抽取', icon: '', themeColor: '#86b989' } };
+    return { version: 2, activeSetId: s.id, sets: [s], app: { name: '随机抽取', icon: '', themeColor: '#86b989', backgroundColor: '#f1f7ef', bubbleColor: '#e8f2e6' } };
   }
   function normalizeWords(rawWords) {
     const out = [];
@@ -1482,7 +1503,7 @@ const FW = (function () {
     return state;
   }
   function normalizeApp(rawApp) {
-    const out = { name: '随机抽取', icon: '', themeColor: '#86b989' };
+    const out = { name: '随机抽取', icon: '', themeColor: '#86b989', backgroundColor: '#f1f7ef', bubbleColor: '#e8f2e6' };
     const a = rawApp && typeof rawApp === 'object' ? rawApp : {};
     if (typeof a.name === 'string') {
       const n = a.name.trim().slice(0, 30);
@@ -1494,6 +1515,8 @@ const FW = (function () {
     if (typeof a.themeColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.themeColor)) {
       out.themeColor = a.themeColor.toLowerCase();
     }
+    if (typeof a.backgroundColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.backgroundColor)) out.backgroundColor = a.backgroundColor.toLowerCase();
+    if (typeof a.bubbleColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.bubbleColor)) out.bubbleColor = a.bubbleColor.toLowerCase();
     return out;
   }
 
@@ -1671,26 +1694,45 @@ function mixHexColor(a, b, ratio) {
 }
 
 function applyThemeColor() {
-  const color = state.app && /^#[0-9a-f]{6}$/i.test(state.app.themeColor || '')
-    ? state.app.themeColor.toLowerCase() : '#86b989';
-  const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const strong = dark ? mixHexColor(color, '#ffffff', .24) : mixHexColor(color, '#18251b', .22);
-  const soft = dark ? mixHexColor('#19221b', color, .28) : mixHexColor('#fffefa', color, .12);
-  const rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
-  const linear = rgb.map((v) => { const n = v / 255; return n <= .04045 ? n / 12.92 : Math.pow((n + .055) / 1.055, 2.4); });
-  const luminance = .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
-  const contrast = luminance > .179 ? '#202b24' : '#ffffff';
-  document.documentElement.style.setProperty('--accent', color);
-  document.documentElement.style.setProperty('--accent-strong', strong);
-  document.documentElement.style.setProperty('--accent-soft', soft);
-  document.documentElement.style.setProperty('--accent-contrast', contrast);
-  document.documentElement.style.setProperty('--accent-shadow', 'rgba(' + rgb.join(',') + ',.24)');
-  const themeMeta = document.querySelector('meta[name="theme-color"]');
-  if (themeMeta) themeMeta.content = color;
-  const input = $('#setAccentColor');
-  const value = $('#themeColorValue');
-  if (input && input.value.toLowerCase() !== color) input.value = color;
-  if (value) value.textContent = color.toUpperCase();
+  const valid = (value, fallback) => /^#[0-9a-f]{6}$/i.test(value || '') ? value.toLowerCase() : fallback;
+  const background = valid(state.app && state.app.backgroundColor, '#f1f7ef');
+  const bubble = valid(state.app && state.app.bubbleColor, '#e8f2e6');
+  const toLum = (hex) => {
+    const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const linear = rgb.map((n) => n <= .04045 ? n / 12.92 : Math.pow((n + .055) / 1.055, 2.4));
+    return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
+  };
+  const accent = toLum(bubble) > .34
+    ? mixHexColor(bubble, '#263329', .52)
+    : mixHexColor(bubble, '#ffffff', .5);
+  const contrast = toLum(accent) > .38 ? '#111111' : '#ffffff';
+  const soft = mixHexColor(background, bubble, .5);
+  const line = mixHexColor(bubble, '#667466', .16);
+  const line2 = mixHexColor(bubble, '#526052', .27);
+  const rgb = [1, 3, 5].map((i) => parseInt(accent.slice(i, i + 2), 16));
+  const root = document.documentElement;
+  root.style.setProperty('--bg', background);
+  root.style.setProperty('--surface', bubble);
+  root.style.setProperty('--soft', soft);
+  root.style.setProperty('--soft2', mixHexColor(background, bubble, .72));
+  root.style.setProperty('--line', line);
+  root.style.setProperty('--line2', line2);
+  root.style.setProperty('--ink', '#111111');
+  root.style.setProperty('--ink2', '#57574f');
+  root.style.setProperty('--ink3', '#85857e');
+  root.style.setProperty('--accent', accent);
+  root.style.setProperty('--accent-strong', accent);
+  root.style.setProperty('--accent-soft', mixHexColor(background, bubble, .62));
+  root.style.setProperty('--accent-contrast', contrast);
+  root.style.setProperty('--accent-shadow', 'rgba(' + rgb.join(',') + ',.22)');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = background;
+  [['setBackgroundColor', 'backgroundColorValue', background],
+   ['setBubbleColor', 'bubbleColorValue', bubble]].forEach(([inputId, valueId, color]) => {
+    const input = $('#' + inputId), value = $('#' + valueId);
+    if (input && input.value.toLowerCase() !== color) input.value = color;
+    if (value) value.textContent = color.toUpperCase();
+  });
 }
 
 function applyTexts() {
@@ -2202,8 +2244,10 @@ function renderSettings() {
   $('#setHour').value = s.resetHour;
   $('#setThreshold').value = s.threshold || FW.DEFAULT_SETTINGS.threshold;
   $('#setTitle').value = s.title || '';
-  const accentInput = $('#setAccentColor');
-  if (accentInput) accentInput.value = state.app.themeColor || '#86b989';
+  const backgroundInput = $('#setBackgroundColor');
+  if (backgroundInput) backgroundInput.value = state.app.backgroundColor || '#f1f7ef';
+  const bubbleInput = $('#setBubbleColor');
+  if (bubbleInput) bubbleInput.value = state.app.bubbleColor || '#e8f2e6';
   $('#setPoolName').value = s.poolName || FW.DEFAULT_SETTINGS.poolName;
   $('#setUnit').value = s.unitName || FW.DEFAULT_SETTINGS.unitName;
   const measureEl = $('#setMeasure');
@@ -3102,19 +3146,16 @@ $$('.modal-card').forEach((card) => {
   });
   card.appendChild(btn);
 });
-const accentInput = $('#setAccentColor');
-if (accentInput) {
-  accentInput.addEventListener('input', () => {
-    state.app.themeColor = accentInput.value.toLowerCase();
+[['setBackgroundColor', 'backgroundColor'], ['setBubbleColor', 'bubbleColor']].forEach(([id, key]) => {
+  const input = $('#' + id);
+  if (!input) return;
+  input.addEventListener('input', () => {
+    state.app[key] = input.value.toLowerCase();
     applyThemeColor();
     scheduleSave();
   });
-  accentInput.addEventListener('change', flushSave);
-}
-if (window.matchMedia) {
-  const darkPreference = window.matchMedia('(prefers-color-scheme: dark)');
-  if (darkPreference.addEventListener) darkPreference.addEventListener('change', applyThemeColor);
-}
+  input.addEventListener('change', flushSave);
+});
 
 renderAll();
 save({ silent: true }); // 首次打开时把初始状态落盘
@@ -3369,7 +3410,7 @@ function guideHtml(isApp) {
     <p><b>记录、外观与备份</b></p>
     <ul>
       <li>记录按日期分组，可翻页、单条删除，也可全选本页或删除所选记录。</li>
-      <li>「设置」→「外观」里的颜色盘可即时调整界面主色；选择会保存在本机，也会随备份导出。</li>
+      <li>「设置」→「外观」可分别调整背景色和气泡色，黑灰文字保持不变；颜色会保存在本机，也会随备份导出。</li>
       <li>导出可选择全部方案或当前方案，以及是否包含抽取记录；导入会覆盖备份中对应的内容。</li>
       <li>数据保存在当前浏览器或 App 内。换设备、清除数据或卸载 App 前请先导出备份。</li>
     </ul>`;
