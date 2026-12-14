@@ -538,7 +538,7 @@
     background:var(--accent); border-color:var(--accent); color:#fff;
     box-shadow:0 5px 14px var(--accent-shadow);
   }
-  .set-chip[aria-pressed="true"] i{ color:#fff; opacity:.72; }
+  .set-chip[aria-pressed="true"] i{ color:var(--accent-strong); opacity:1; }
   .set-add{ background:transparent; box-shadow:none; }
   .view:not([hidden]){ animation:viewEnter .32s cubic-bezier(.2,.75,.25,1) both; }
   @keyframes viewEnter{
@@ -814,7 +814,7 @@
   .history-bulk-toolbar .bulk-toolbar-count{ background:var(--accent-soft); color:var(--accent-strong); }
   .datechip[aria-pressed="true"]{
     background:var(--accent-soft); color:var(--accent-strong); border-color:var(--accent);
-    box-shadow:inset 0 0 0 1px rgba(73,117,79,.08);
+    box-shadow:inset 0 0 0 1px var(--line2);
   }
   .datechip[aria-pressed="true"] i{ color:var(--accent-strong); opacity:.8; }
   input[type="checkbox"]{ accent-color:var(--accent); }
