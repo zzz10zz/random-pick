@@ -872,8 +872,6 @@
     gap:8px; align-items:start; padding:12px 10px;
   }
   #history .rec.is-batch{ grid-template-columns:22px 44px minmax(0,1fr); }
-  .history-actions{ display:flex; align-items:center; justify-content:flex-end; gap:12px; flex:none; }
-  .history-actions .linkbtn{ white-space:nowrap; }
   #history .rec-check{
     display:grid; place-items:start center; min-height:30px; margin:0; padding:3px 0 0;
   }
@@ -939,10 +937,11 @@
     <section class="block">
       <div class="block-head">
         <h3>抽取记录<span class="hist-count" id="historyCount"></span></h3>
-        <div class="history-actions">
-          <button class="linkbtn" id="historyBatchStart" type="button" hidden>批量删除</button>
-          <button class="linkbtn" id="clearHistory" type="button" hidden>清空记录</button>
-        </div>
+        <button class="linkbtn" id="clearHistory" type="button" hidden>清空记录</button>
+      </div>
+      <div class="row batch-bar batch-start-toolbar" id="historyBatch" style="gap:10px; flex-wrap:wrap; margin:-4px 0 10px; display:none;">
+        <button class="linkbtn danger" id="historyBatchStart" type="button">批量删除</button>
+        <span class="grow"></span>
       </div>
       <div id="history"></div>
     </section>
@@ -1853,13 +1852,13 @@ function renderHistory() {
   const total = state.history.length;
   if (countEl) countEl.textContent = total ? `${total} 条` : '';
 
-  const batchStart = $('#historyBatchStart');
-  if (batchStart) batchStart.hidden = !total || historyBatchMode;
+  const batchStart = $('#historyBatch');
+  if (batchStart) batchStart.style.display = total && !historyBatchMode ? 'flex' : 'none';
   if (!total) {
     histView = { key: null, page: 0 };
     historyBatchMode = false;
     histSel.clear();
-    if (batchStart) batchStart.hidden = true;
+    if (batchStart) batchStart.style.display = 'none';
     box.innerHTML = '<div class="empty">还没有抽取记录。按上面的<b>抽取</b>按钮，这里会记下每次的结果和时间。</div>';
     return;
   }
