@@ -837,6 +837,18 @@
     .set-chip.set-add{ padding-left:10px; padding-right:10px; }
   }
 
+
+  .bulk-cancel[hidden]{ display:none !important; }
+  #wordsModeConfirm.bulk-confirm{
+    min-height:40px; padding:8px 12px; border:1px solid var(--accent);
+    border-radius:12px; background:var(--accent); color:var(--accent-contrast,#fff);
+    font-size:12.5px; font-weight:600;
+  }
+  #wordsModeConfirm.bulk-confirm:disabled{ opacity:.42; cursor:not-allowed; }
+  #wordsModeBar[data-mode="delete"] #wordsModeConfirm.bulk-confirm{
+    background:#b75d50; border-color:#b75d50; color:#fff;
+  }
+
 </style>
 </head>
 <body>
@@ -913,7 +925,6 @@
       <button class="linkbtn" id="wordsBatchDisable" type="button">批量禁用</button>
       <button class="linkbtn danger" id="wordsBatchDelete" type="button">批量删除</button>
       <span class="grow"></span>
-      <span class="stat" id="wordsSelCount"></span>
     </div>
     <div class="bulk-toolbar" id="wordsModeBar" style="display:none;">
       <div class="bulk-toolbar-info">
